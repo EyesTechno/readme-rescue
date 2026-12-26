@@ -20,3 +20,5 @@ The contributions of each day in GitHub's calendar, in UTC. If the profile shows
 | `grid` | `false` to leave out the lines behind |
 | `hide_title`, `hide_border` | `true` or `false` |
 | `custom_title`, `height`, `radius` | How it looks |
+
+Where the picture is less than 600 pixels wide, like on a phone, the texts are bigger and there are fewer dates.

@@ -1,5 +1,5 @@
 import { format, isDate, today, until } from "../src/days.js";
-import { frame, full, heading, no, number, owner, palette, possessive, round, text, yes } from "../src/svg.js";
+import { frame, full, heading, no, number, owner, palette, possessive, round, short, text, yes } from "../src/svg.js";
 import * as themes from "../themes/activity-graph.js";
 
 const roles = {
@@ -7,6 +7,9 @@ const roles = {
   title: { option: "title_color", text: true }, text: { option: "color", text: true },
   line: { option: "line", usual: "ring" }, point: { option: "point", usual: "accent" }, area: { option: "area_color", usual: "ring" },
 };
+
+// The size of the picture on the screen, not the one of the screen. On a phone, the texts of a graph this wide would be tiny.
+const SMALL = "@media(max-width:600px){.axis{font-size:30px}.side{transform:translateY(4px)}.many{display:none}}@media(min-width:600.02px){.few{display:none}}";
 
 // Round steps, never less than 1 because there are no half contributions.
 export function scale(most) {
@@ -38,10 +41,17 @@ export default {
     const body = titled ? [heading(title, left, 45, right - left, 26)] : [];
     for (let count = 0; count <= axis.top; count += axis.step) {
       if (grid || !count) body.push(`<path class="text-line" opacity="${count ? ".15" : ".4"}" d="M${left} ${y(count)}H${right}"/>`);
-      body.push(text("text", left - 14, y(count) + 6, 18, full(count), { anchor: "end" }));
+      // Only the numbers with room, in a graph that is not tall.
+      for (const [room, also] of [[22, "many"], [34, "few"]]) {
+        const every = Math.ceil(room * axis.top / (bottom - top) / axis.step) * axis.step;
+        if (count % every === 0) body.push(text("text", left - 14, y(count) + 6, 18, short(count), { anchor: "end", also: `axis side ${also}` }));
+      }
     }
-    const every = Math.ceil(days.length / 16);
-    days.forEach(({ date }, i) => { if ((days.length - 1 - i) % every === 0) body.push(text("text", x(i), bottom + 30, 18, format(date, i < every || date.slice(8) <= String(every).padStart(2, "0") ? "M j" : "j", date), { anchor: "middle" })); });
+    // Two sets of dates: up to 16, or up to 6 with bigger letters.
+    for (const [most, also, under] of [[16, "axis many", 30], [6, "axis few", 40]]) {
+      const every = Math.ceil(days.length / most);
+      days.forEach(({ date }, i) => { if ((days.length - 1 - i) % every === 0) body.push(text("text", x(i), bottom + under, 18, format(date, i < every || date.slice(8) <= String(every).padStart(2, "0") ? "M j" : "j", date), { anchor: "middle", also })); });
+    }
     if (days.length) {
       const points = days.map((day, i) => `${x(i)} ${y(day.count)}`);
       if (yes(options.area)) body.push(`<path class="area" opacity=".2" d="M${x(0)} ${bottom}L${points.join("L")}V${bottom}z"/>`);
@@ -50,6 +60,7 @@ export default {
     return frame({
       width: wide, height, title, sets: palette({ title_color: options.color, ...options }, { themes, roles }), body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.radius, 6, 0, 16),
+      css: SMALL,
       description: days.length ? `${full(days.reduce((sum, day) => sum + day.count, 0))} contributions from ${format(days[0].date, "M j, Y", days[0].date)} to ${format(days.at(-1).date, "M j, Y", days[0].date)}. The most in a day: ${full(most)}.` : "No contributions",
     });
   },
