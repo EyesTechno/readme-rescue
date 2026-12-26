@@ -8,13 +8,32 @@ import pt from "./texts/pt.js";
 export const TEXTS = { en, es, fr, it, pt };
 export const NAMES = { en: "English", es: "Español", fr: "Français", it: "Italiano", pt: "Português" };
 
-function preferred() {
-  try { const saved = localStorage.getItem("readme-rescue-lang"); if (TEXTS[saved]) return saved; } catch { /* blocked storage */ }
-  return (globalThis.navigator?.languages || []).map((one) => one.slice(0, 2)).find((one) => TEXTS[one]) || "en";
+const KEY = "readme-rescue-lang";
+
+// Null if nothing was chosen, or if the browser blocks its storage.
+function chosenLanguage() {
+  try {
+    return localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
 }
-export const lang = preferred();
+
+function pickLanguage() {
+  const chosen = chosenLanguage();
+  if (TEXTS[chosen]) return chosen;
+  const codes = (globalThis.navigator?.languages || []).map((language) => language.slice(0, 2));
+  return codes.find((code) => TEXTS[code]) || "en";
+}
+
+export const lang = pickLanguage();
 export const t = TEXTS[lang];
-export function setLang(one) {
-  try { localStorage.setItem("readme-rescue-lang", one); } catch { /* blocked storage */ }
+
+export function setLang(code) {
+  try {
+    localStorage.setItem(KEY, code);
+  } catch {
+    // Blocked storage: the page starts again in the same language.
+  }
   location.reload();
 }

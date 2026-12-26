@@ -6,7 +6,10 @@ export default {
   card: "wakatime",
   user: "username",
   site: "WakaTime",
-  // With "api_domain" the numbers are in another server, not in WakaTime.
-  matches: (url) => isReadmeStats(url) && /^\/api\/wakatime\/?$/.test(url.pathname) && /^(wakatime\.com\/?)?$/.test(url.searchParams.get("api_domain") ?? ""),
+  matches(url) {
+    // With another "api_domain", the numbers are not in WakaTime.
+    const isWakaTime = /^(wakatime\.com\/?)?$/.test(url.searchParams.get("api_domain") ?? "");
+    return isReadmeStats(url) && /^\/api\/wakatime\/?$/.test(url.pathname) && isWakaTime;
+  },
   noEffect: [...noEffect, "api_domain", "show_icons", "icon_color", "range", "v"],
 };

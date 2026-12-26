@@ -4,7 +4,13 @@ import card, { languages, time } from "../../cards/wakatime.js";
 import { languageColor } from "../../src/language-colors.js";
 import { assertXml, data, draw, texts } from "../helpers.js";
 
-const waka = (list, options = {}, more = {}) => { const all = data(); Object.assign(all.wakatime, { languages: Object.entries(list).map(([name, seconds]) => ({ name, seconds })) }, more); return draw(card, options, all); };
+// Draws the card with the seconds of each language. "more" has what else WakaTime says.
+function waka(list, options = {}, more = {}) {
+  const change = data();
+  const all = Object.entries(list).map(([name, seconds]) => ({ name, seconds }));
+  Object.assign(change.wakatime, { languages: all }, more);
+  return draw(card, options, change);
+}
 
 test("writes the time in hours and minutes, never more than there was", () => assert.deepEqual([60, 119, 3600, 3725, 4000000].map(time), ["1 min", "1 min", "1 h", "1 h 2 min", "1,111 h 6 min"]));
 test("the languages with more time go first, without those under a minute", () => assert.deepEqual(texts(waka({ Go: 60, C: 7200, PHP: 59 })), ["WakaTime, last 7 days", "C", "2 h", "Go", "1 min"]));

@@ -21,7 +21,15 @@ test("draws between two dates, and ignores them if they make no sense", () => {
   assert.equal(pick(data(), { from: "2026-13-01", to: "x" }, NOW).length, 31);
 });
 test("the scale has round steps and room for the highest day", () => {
-  for (const [most, step, top] of [[0, 1, 1], [3, 1, 3], [5, 1, 5], [12, 5, 15], [100, 20, 100], [743, 200, 800]]) assert.deepEqual(scale(most), { step, top });
+  const steps = [0, 3, 5, 12, 100, 743].map((most) => [most, scale(most).step, scale(most).top]);
+  assert.deepEqual(steps, [
+    [0, 1, 1],
+    [3, 1, 3],
+    [5, 1, 5],
+    [12, 5, 15],
+    [100, 20, 100],
+    [743, 200, 800],
+  ]);
 });
 test("honours the title, the grid, the area and the size", () => {
   assert.equal(texts(draw(card, { custom_title: "Mine" }))[0], "Mine");
@@ -33,14 +41,18 @@ test("the title takes the colour of the texts, as in the original", () => {
   assert.match(draw(card, { bg_color: "000000", color: "ff8800" }), /\.title\{fill:#ff8800\}/);
 });
 test("has bigger texts and fewer dates where the picture is small", () => {
-  const svg = draw(card), dates = (name) => svg.match(new RegExp(`class="text axis ${name}"`, "g")).length;
+  const svg = draw(card);
+  const dates = (name) => svg.match(new RegExp(`class="text axis ${name}"`, "g")).length;
   assert.match(svg, /@media\(max-width:600px\)\{\.axis\{font-size:30px\}/);
   assert.deepEqual([dates("many"), dates("few")], [16, 6]);
 });
 test("a low graph leaves out the numbers that would touch", () => {
   const change = data();
   change.user.days.at(-3).count = 1240;
-  const numbers = (height, name) => [...draw(card, { height }, change).matchAll(new RegExp(`axis side ${name}"[^>]*>([^<]*)<`, "g"))].map((match) => match[1]);
+  const numbers = (height, name) => {
+    const found = draw(card, { height }, change).matchAll(new RegExp(`axis side ${name}"[^>]*>([^<]*)<`, "g"));
+    return Array.from(found, ([, number]) => number);
+  };
   assert.deepEqual(numbers("420", "many"), ["0", "500", "1k", "1.5k"]);
   assert.deepEqual(numbers("420", "few"), ["0", "500", "1k", "1.5k"]);
   assert.deepEqual(numbers("200", "many"), ["0", "1k"]);

@@ -1,104 +1,198 @@
 // Asks GitHub's public API, and its image proxy, for the MCP server. It never writes anything there.
-import { reader, proxied, twice } from "../src/profile.js";
 import t from "../page/texts/en.js";
+import { proxied, reader, twice } from "../src/profile.js";
 
-const API = "https://api.github.com/", KEPT = 300000, MOST = 4e6;
-const failed = (text, more) => Object.assign(new Error(text), more);
+const API = "https://api.github.com/";
+const TIMEOUT = 15000;
+const KEPT = 5 * 60 * 1000;
+const MOST_KEPT = 20;
+const MOST_BYTES = 4e6;
+// How far to look for the drawing in an SVG file.
+const MOST_SVG = 1e6;
+// Without a time, GitHub asks to wait for a minute at least.
+const USUAL_WAIT = 60000;
 
 // What a README can be, so a strange one cannot keep the server busy.
 export const LONGEST = 200000;
-export const tooLong = (readme) => { if (readme.length > LONGEST) throw failed(`The README has ${readme.length} characters, and this server reads ${LONGEST} at most.`); };
+export function tooLong(readme) {
+  if (readme.length <= LONGEST) return;
+  throw new Error(`The README has ${readme.length} characters, and this server reads ${LONGEST} at most.`);
+}
 
-// The body of an answer, or an error if it is larger than it should be.
-async function body(answer, most = MOST) {
+// The text of an answer, or an error if it is larger than it should be.
+async function readText(answer) {
   const parts = [];
   let size = 0;
   for await (const part of answer.body ?? []) {
-    if ((size += part.length) > most) throw failed(`GitHub's answer is larger than ${most} bytes, so it was not read.`);
+    size += part.length;
+    if (size > MOST_BYTES) throw new Error(`GitHub's answer is larger than ${MOST_BYTES} bytes, so it was not read.`);
     parts.push(part);
   }
   return Buffer.concat(parts).toString();
 }
 
 // GitHub writes its HTML always in the same way: double quotes, and only these entities inside them.
-const plain = (text) => text?.replace(/&(amp|lt|gt|quot|#39);/g, (all, name) => ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[name]);
-export const tags = (html) => Array.from(html.matchAll(/<(img|source)\b((?:[^<>"]|"[^"]*")*)>/gi), ([, name, inside]) => {
-  const all = new Map(Array.from(inside.matchAll(/([\w-]+)="([^"]*)"/g), ([, key, value]) => [key.toLowerCase(), plain(value)]));
-  return { source: name.toLowerCase() === "source", original: all.get("data-canonical-src"), proxy: all.get("src") || all.get("srcset") };
-});
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
+const readEntities = (text) => text.replace(/&(amp|lt|gt|quot|#39);/g, (all, name) => ENTITIES[name]);
 
-// The same as the image of a browser, as far as it can be known without drawing it.
-async function tries(address, signal) {
-  try {
-    const answer = await fetch(address, { headers: { Accept: "image/*" }, redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) });
-    if (answer.status === 429) return "unsure";
-    const type = answer.headers.get("content-type") ?? "";
-    if (!type.startsWith("image/")) { await answer.body?.cancel(); return "broken"; }
-    let start = "";
-    for await (const part of answer.body ?? []) {
-      start += Buffer.from(part).toString("latin1");
-      if (!type.startsWith("image/svg") || /<svg[\s>]/.test(start) || start.length > 1e6) break;
+// The images of GitHub's HTML, as { source, original, proxy }.
+export function tags(html) {
+  return Array.from(html.matchAll(/<(img|source)\b((?:[^<>"]|"[^"]*")*)>/gi), ([, name, inside]) => {
+    const attributes = new Map();
+    for (const [, key, value] of inside.matchAll(/([\w-]+)="([^"]*)"/g)) {
+      attributes.set(key.toLowerCase(), readEntities(value));
     }
-    return start && (!type.startsWith("image/svg") || /<svg[\s>]/.test(start)) ? "works" : "broken";
-  } catch { return "unsure"; } // No answer, or no network here: that does not say that visitors cannot see it.
+    return {
+      source: name.toLowerCase() === "source",
+      original: attributes.get("data-canonical-src"),
+      proxy: attributes.get("src") || attributes.get("srcset"),
+    };
+  });
 }
 
-export function github({ token = "", variable }) {
-  // The text of the error of a bad header would have the token in it.
-  if (/[^\x21-\x7e]/.test(token)) throw failed(`${variable} is not a token: it has spaces or other characters that no token has.`);
+// Whether the body of an image has something to draw. It reads only what it needs.
+async function hasDrawing(answer, isSvg) {
+  const hasSvg = (text) => /<svg[\s>]/.test(text);
+  let start = "";
+  for await (const part of answer.body ?? []) {
+    start += Buffer.from(part).toString("latin1");
+    if (!isSvg || hasSvg(start) || start.length > MOST_SVG) break;
+  }
+  return start !== "" && (!isSvg || hasSvg(start));
+}
+
+// The same as the image of a browser, as far as it can be known without drawing it.
+async function checkImage(address, signal) {
+  try {
+    const answer = await fetch(address, {
+      headers: { Accept: "image/*" },
+      redirect: "error",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
+    });
+    if (answer.status === 429) return "unsure";
+    const type = answer.headers.get("content-type") ?? "";
+    if (!type.startsWith("image/")) {
+      await answer.body?.cancel();
+      return "broken";
+    }
+    return (await hasDrawing(answer, type.startsWith("image/svg"))) ? "works" : "broken";
+  } catch {
+    // No answer, or no network here: that does not say that visitors cannot see it.
+    return "unsure";
+  }
+}
+
+// When GitHub will answer again.
+function retryTime(headers) {
+  const wait = Number(headers.get("retry-after")) * 1000;
+  if (wait > 0) return Date.now() + wait;
+  const isSpent = headers.get("x-ratelimit-remaining") === "0";
+  const reset = Number(headers.get("x-ratelimit-reset")) * 1000;
+  return isSpent && reset > Date.now() ? reset : Date.now() + USUAL_WAIT;
+}
+
+// Answers are kept for 5 minutes, to save requests from GitHub's limit. The oldest one goes when there are too many.
+function createCache() {
   const kept = new Map();
-  let until = 0;
+  return {
+    get(key) {
+      const hit = kept.get(key);
+      return hit && Date.now() - hit.at < KEPT ? hit.text : undefined;
+    },
+    set(key, text) {
+      kept.delete(key);
+      kept.set(key, { at: Date.now(), text });
+      if (kept.size > MOST_KEPT) kept.delete(kept.keys().next().value);
+    },
+  };
+}
 
-  const limited = (now) => failed(`${t.limit(new Date(until).toISOString())} That is in ${Math.ceil((until - now) / 1000)} seconds, and asking before does not help.${token ? "" : ` Without a token, GitHub allows 60 requests per hour. Whoever runs this server can set ${variable} to have more.`}`);
+// Returns a function that asks for a path. After a limit nothing is asked until it ends. "variable" is the name of
+// the one with the token.
+function createClient(token, variable) {
+  let limitedUntil = 0;
 
-  async function ask(path, accept, signal, text) {
-    if (Date.now() < until) throw limited(Date.now());
+  function limitError() {
+    const time = new Date(limitedUntil).toISOString();
+    const seconds = Math.ceil((limitedUntil - Date.now()) / 1000);
+    const advice = token
+      ? ""
+      : " Without a token, GitHub allows 60 requests per hour. " +
+        `Whoever runs this server can set ${variable} to have more.`;
+    return new Error(`${t.limit(time)} That is in ${seconds} seconds, and asking before does not help.${advice}`);
+  }
+
+  function errorFor({ status, headers }) {
+    if (status === 404) return Object.assign(new Error(t.missing), { missing: true });
+    if (status === 401) {
+      return new Error(`GitHub did not accept the token in ${variable}. Change it, or take it out to ask without one.`);
+    }
+    if (status === 403 || status === 429) {
+      limitedUntil = retryTime(headers);
+      return limitError();
+    }
+    return new Error(`GitHub returned an error (${status}). Try again later.`);
+  }
+
+  // With "body", it is sent as JSON.
+  return async function ask(path, accept, signal, body) {
+    if (Date.now() < limitedUntil) throw limitError();
+    const headers = { Accept: accept, "User-Agent": "readme-rescue" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body) headers["Content-Type"] = "application/json";
     let answer;
     try {
       answer = await fetch(API + path, {
-        headers: { Accept: accept, "User-Agent": "readme-rescue", ...(token && { Authorization: `Bearer ${token}` }), ...(text !== undefined && { "Content-Type": "application/json" }) },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]), ...(text !== undefined && { method: "POST", body: JSON.stringify({ mode: "gfm", text }) }),
+        headers,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
+        ...(body && { method: "POST", body: JSON.stringify(body) }),
       });
-    } catch { throw failed(signal.aborted ? "The call was cancelled." : "Could not reach GitHub. Check the connection and try again."); }
-    if (answer.ok) return body(answer);
-    await answer.body?.cancel();
-    if (answer.status === 404) throw failed(t.missing, { missing: true });
-    if (answer.status === 401) throw failed(`GitHub did not accept the token in ${variable}. Change it, or take it out to ask without one.`);
-    if (answer.status === 403 || answer.status === 429) {
-      const wait = Number(answer.headers.get("retry-after")) * 1000, reset = answer.headers.get("x-ratelimit-remaining") === "0" ? Number(answer.headers.get("x-ratelimit-reset")) * 1000 : 0;
-      // Without a time, GitHub asks to wait for a minute at least.
-      until = wait > 0 ? Date.now() + wait : reset > Date.now() ? reset : Date.now() + 60000;
-      throw limited(Date.now());
+    } catch {
+      throw new Error(
+        signal.aborted ? "The call was cancelled." : "Could not reach GitHub. Check the connection and try again.",
+      );
     }
-    throw failed(`GitHub returned an error (${answer.status}). Try again later.`);
-  }
+    if (answer.ok) return readText(answer);
+    await answer.body?.cancel();
+    throw errorFor(answer);
+  };
+}
 
-  // Everything that one call of a tool needs. Without an answer when "signal" says to stop, or when "enough" says that the images took too long.
+const isPrintable = (text) => /^[\x21-\x7e]*$/.test(text);
+
+export function github({ token = "", variable }) {
+  // The text of the error of a bad header would have the token in it.
+  if (!isPrintable(token)) {
+    throw new Error(`${variable} is not a token: it has spaces or other characters that no token has.`);
+  }
+  const ask = createClient(token, variable);
+  const cache = createCache();
+
+  // Everything that one call of a tool needs. "signal" says when to stop, and "enough" when the images took too long.
   return function session(signal, enough) {
-    // Answers are kept for 5 minutes, to save requests from GitHub's limit.
     async function api(path, accept, fresh = false) {
-      const key = `${accept} ${path}`, hit = kept.get(key);
-      if (!fresh && hit && Date.now() - hit.at < KEPT) return hit.text;
+      const key = `${accept} ${path}`;
+      const kept = fresh ? undefined : cache.get(key);
+      if (kept !== undefined) return kept;
       const text = await ask(path, accept, signal);
-      kept.delete(key);
-      kept.set(key, { at: Date.now(), text });
-      if (kept.size > 20) kept.delete(kept.keys().next().value);
+      cache.set(key, text);
       return text;
     }
-    const all = reader({ api, tags, t });
-    return {
-      ...all,
-      async loadProfile(user) {
-        const profile = await all.loadProfile(user);
-        tooLong(profile.readme);
-        return profile;
-      },
-      // A README that is not on GitHub yet. GitHub draws it without saving it, and gives the addresses of its proxy.
-      async loadText(user, readme) {
-        tooLong(readme);
-        return { readme, path: "README.md", owner: user, repository: user, branch: null, images: proxied(tags(await ask("markdown", "text/html", signal, readme))) };
-      },
-      check: twice((address) => tries(address, enough)),
-    };
+    const profiles = reader({ api, tags, t });
+
+    async function loadProfile(user) {
+      const profile = await profiles.loadProfile(user);
+      tooLong(profile.readme);
+      return profile;
+    }
+
+    // A README that is not on GitHub yet. GitHub draws it without saving it, and gives the addresses of its proxy.
+    async function loadText(user, readme) {
+      tooLong(readme);
+      const html = await ask("markdown", "text/html", signal, { mode: "gfm", text: readme });
+      return { readme, path: "README.md", owner: user, repository: user, branch: null, images: proxied(tags(html)) };
+    }
+
+    return { ...profiles, loadProfile, loadText, check: twice((address) => checkImage(address, enough)) };
   };
 }

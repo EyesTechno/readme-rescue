@@ -1,114 +1,166 @@
-import { $, el, say } from "./dom.js";
+import { findImages } from "../src/images.js";
+import { byState, countBroken } from "../src/notes.js";
+import { cleanUser, isName } from "../src/profile.js";
+import { examine, removals } from "../src/rescue.js";
+import { beforeAndAfter, cardItem, preview, tickBox } from "./card.js";
+import { $, details, el, paragraph, say } from "./dom.js";
 import { NAMES, lang, setLang, t } from "./i18n.js";
 import { cards, services } from "./list.js";
 import { check, isUser, loadProfile, savedWorkflow } from "./profile.js";
-import { own, steps } from "./steps.js";
-import { today } from "../src/days.js";
-import { example } from "../src/example.js";
-import { findImages } from "../src/images.js";
-import { cleanUser, isName } from "../src/profile.js";
-import { examine, removals } from "../src/rescue.js";
-import { asOwn, canBeOwn } from "../src/rewrite.js";
+import { ownCards, steps } from "./steps.js";
 
-let turn = 0;
+// Each search has a number, so the answer of an old one is not shown over a new one.
+let lastSearch = 0;
 
-function preview(card, options, login) {
-  const now = new Date(), svg = card.render(example(login, today(now)), options, { now });
-  return el("img", { src: "data:image/svg+xml," + encodeURIComponent(svg), alt: t.alt(card.name) });
+// "own" says if the cards from here have their pictures, or is null without any.
+function summaryOf(seen, own, owner) {
+  if (seen.found.length) return countBroken(seen, owner, t);
+  if (!own) return t.none(owner);
+  return own.isComplete ? t.repaired(owner) : t.unfinished(owner);
 }
 
-const pair = (picture) => el("div", { className: "pair" },
-  el("figure", {}, el("b", { textContent: t.before }), el("div", { className: "gone", textContent: t.nothing })),
-  el("figure", {}, el("b", { textContent: t.after }), picture, el("figcaption", { className: "soft", textContent: t.sample })));
-
-function cardItem(one, owner, choose) {
-  const host = new URL(one.url).hostname, layout = one.options.layout, notes = [];
-  let picture = one.state === "broken" ? preview(one.card, one.options, one.user) : null, choice = null;
-  if (one.state === "broken") {
-    if (one.gone) notes.push(t.gone(one.gone, owner));
-    else if (!one.service.site && one.user.toLowerCase() !== owner.toLowerCase()) notes.push(t.other(one.user));
-    if (canBeOwn(one, owner)) choice = tick(t.useOwn(owner), (yes) => {
-      const now = yes ? asOwn(one, owner) : one, next = preview(now.card, now.options, now.user);
-      picture.replaceWith(next);
-      picture = next;
-      choose(one, now);
-    });
-    if (one.ignored.length) notes.push(t.ignored(one.ignored.join(", ")));
-    if (one.card.layouts && layout && !one.card.layouts.includes(layout)) notes.push(t.layout(layout));
-  } else notes.push(t.kept[one.state]);
-  return el("li", {},
-    el("header", {}, el("h2", { textContent: one.service.name }), el("span", { className: "state " + one.state, textContent: t.states[one.state] })),
-    el("p", { className: "soft", textContent: host }),
-    picture && pair(picture),
-    ...notes.map((note) => el("p", { textContent: note })), choice);
+function jumpLink(count) {
+  const link = el("a", { className: "button main", href: "#repair", textContent: t.jump(count) });
+  link.onclick = (event) => {
+    event.preventDefault();
+    $("repair").scrollIntoView();
+    $("repair").focus({ preventScroll: true });
+  };
+  return el("p", {}, link);
 }
 
-const tick = (text, change, about) => el("label", { className: "tick" }, el("input", { type: "checkbox", ariaLabel: about ? `${text}: ${about}` : null, onchange: (event) => change(event.target.checked) }), text);
+// The steps to repair the profile, with what the person has chosen until now.
+function createRepair(profile, broken, saved) {
+  const chosen = new Map(broken.map((card) => [card, card]));
+  const removed = new Map();
+  const draw = () => {
+    if (!broken.length && !removed.size) return el("section");
+    return steps(profile, [...chosen.values()], saved, [...removed.values()].flat());
+  };
+  let element = draw();
+  const update = () => {
+    const next = draw();
+    element.replaceWith(next);
+    element = next;
+  };
+  return {
+    element,
+    choose(card, now) {
+      chosen.set(card, now);
+      update();
+    },
+    remove(address, pieces) {
+      removed.set(address, pieces);
+      update();
+    },
+    keep(address) {
+      removed.delete(address);
+      update();
+    },
+  };
+}
+
+// The broken images that are not cards. Taking one out is always a choice, because it can also be down only for a
+// while.
+function otherImages(addresses, readme, repair, isOpen) {
+  const images = findImages(readme);
+  const items = addresses.map((address) => {
+    const pieces = removals(readme, address, images);
+    const onChange = (isRemoved) => (isRemoved ? repair.remove(address, pieces) : repair.keep(address));
+    return el("li", {}, address, pieces && tickBox(t.remove, onChange, address));
+  });
+  const box = details(
+    t.others(addresses.length),
+    paragraph(t.othersText, { className: "soft" }),
+    el("ul", { className: "others" }, ...items),
+  );
+  box.open = isOpen;
+  return box;
+}
+
+function showResult(profile, seen, own, saved) {
+  const { owner, readme } = profile;
+  const { found, broken, rest } = seen;
+  const repair = createRepair(profile, broken, saved);
+  const items = byState(found).map((card) => cardItem(card, owner, (now) => repair.choose(card, now)));
+  const parts = [
+    broken.length ? jumpLink(broken.length) : null,
+    items.length ? el("ul", { className: "cards" }, ...items) : null,
+    own?.box,
+    rest.length ? otherImages(rest, readme, repair, !broken.length) : null,
+    repair.element,
+  ];
+  $("result").append(...parts.filter(Boolean));
+}
 
 async function rescue(user) {
-  const mine = ++turn;
+  const id = ++lastSearch;
+  const isOld = () => id !== lastSearch;
   $("result").replaceChildren();
   $("intro").hidden = true;
   say(t.checking);
   try {
-    const profile = await loadProfile(user), { owner, readme } = profile;
-    if (mine !== turn) return;
-    const seen = await examine(profile, { services, cards, check, isUser, progress: (done, all) => say(t.loading(done, all)), stopped: () => mine !== turn });
+    const profile = await loadProfile(user);
+    if (isOld()) return;
+    const progress = (done, all) => say(t.loading(done, all));
+    const seen = await examine(profile, { services, cards, check, isUser, progress, stopped: isOld });
     if (!seen) return;
-    const { found, broken, rest } = seen;
-
-    const [before, saved] = await Promise.all([own(profile), broken.length ? savedWorkflow(profile) : null]);
-    if (mine !== turn) return;
-
-    say(!found.length ? (before ? (before.ok ? t.repaired(owner) : t.unfinished(owner)) : t.none(owner)) : broken.length ? t.found(owner, broken.length, found.length) : found.every((one) => one.state === "works") ? t.fine(owner, found.length) : t.found(owner, 0, found.length));
-    // What the person chooses changes the steps.
-    const chosen = new Map(broken.map((one) => [one, one])), out = new Map(), make = () => (broken.length || out.size ? steps(profile, [...chosen.values()], saved, [...out.values()].flat()) : el("section"));
-    let repair = make();
-    const update = () => { const next = make(); repair.replaceWith(next); repair = next; };
-    const choose = (one, now) => { chosen.set(one, now); update(); };
-    const all = findImages(readme);
-    // Taking an image out is always a choice, because it can also be down only for a while.
-    const other = (address) => {
-      const pieces = removals(readme, address, all);
-      return el("li", {}, address, pieces ? tick(t.remove, (yes) => { if (yes) out.set(address, pieces); else out.delete(address); update(); }, address) : null);
-    };
-    const order = { broken: 0, unsure: 1, works: 2 };
-    $("result").append(...[
-      broken.length ? el("p", {}, el("a", { className: "button main", href: "#repair", textContent: t.jump(broken.length), onclick: (event) => { event.preventDefault(); $("repair").scrollIntoView(); $("repair").focus({ preventScroll: true }); } })) : null,
-      found.length ? el("ul", { className: "cards" }, ...[...found].sort((a, b) => order[a.state] - order[b.state]).map((one) => cardItem(one, owner, choose))) : null,
-      before?.box,
-      rest.length ? el("details", { open: !broken.length }, el("summary", { textContent: t.others(rest.length) }), el("p", { className: "soft", textContent: t.othersText }), el("ul", { className: "others" }, ...rest.map(other))) : null,
-      repair,
-    ].filter(Boolean));
+    const [own, saved] = await Promise.all([
+      ownCards(profile),
+      seen.broken.length ? savedWorkflow(profile) : null,
+    ]);
+    if (isOld()) return;
+    say(summaryOf(seen, own, profile.owner));
+    showResult(profile, seen, own, saved);
     $("status").focus({ preventScroll: true });
   } catch (error) {
-    if (mine === turn) say(error.message);
+    if (!isOld()) say(error.message);
   }
 }
 
-function open(user, push) {
+function open(user, { isNew }) {
   $("user").value = user;
-  if (!isName(user)) return say(t.invalid);
-  if (push) history.pushState(null, "", "?user=" + user);
-  return rescue(user);
+  if (!isName(user)) {
+    say(t.invalid);
+    return;
+  }
+  if (isNew) history.pushState(null, "", "?user=" + user);
+  rescue(user);
 }
+
+// Shows what the address says, when the page opens and with the browser's back and forward buttons.
 function start() {
   const user = new URLSearchParams(location.search).get("user");
-  if (user) return open(user.trim(), false);
-  turn++;
+  if (user) {
+    open(user.trim(), { isNew: false });
+    return;
+  }
+  lastSearch++;
   say("");
   $("result").replaceChildren();
   $("intro").hidden = false;
-  return $("user").focus();
+  $("user").focus();
 }
 
-document.documentElement.lang = lang;
-for (const id of ["lead", "foot", "go"]) $(id).textContent = t[id];
-$("intro").append(pair(preview(cards.find((one) => one.id === "stats"), { show_icons: "true" }, "octocat")), el("p", { textContent: t.intro }));
-$("user").placeholder = $("user").ariaLabel = t.user;
-$("lang").ariaLabel = t.language;
-$("lang").append(...Object.entries(NAMES).map(([value, textContent]) => el("option", { value, textContent, selected: value === lang })));
-$("lang").addEventListener("change", (event) => setLang(event.target.value));
-$("form").addEventListener("submit", (event) => { event.preventDefault(); open(cleanUser($("user").value), true); });
+function writeTexts() {
+  document.documentElement.lang = lang;
+  for (const id of ["lead", "foot", "go"]) $(id).textContent = t[id];
+  $("user").placeholder = t.user;
+  $("user").ariaLabel = t.user;
+  $("lang").ariaLabel = t.language;
+  for (const [value, name] of Object.entries(NAMES)) {
+    $("lang").append(el("option", { value, textContent: name, selected: value === lang }));
+  }
+  const stats = cards.find(({ id }) => id === "stats");
+  $("intro").append(beforeAndAfter(preview(stats, { show_icons: "true" }, "octocat")), paragraph(t.intro));
+}
+
+$("lang").addEventListener("change", () => setLang($("lang").value));
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  open(cleanUser($("user").value), { isNew: true });
+});
 addEventListener("popstate", start);
+
+writeTexts();
 start();

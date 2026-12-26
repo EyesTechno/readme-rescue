@@ -5,17 +5,21 @@ import { languages, speaks, words } from "../src/words.js";
 import { load } from "../src/load.js";
 import { assertXml, data, draw, texts } from "./helpers.js";
 
-const cards = (await load("cards")).filter((card) => card.options.includes("locale") && card.accepts), marks = (text) => text.match(/\{\w+\}/g) ?? [];
+const cards = (await load("cards")).filter((card) => card.options.includes("locale") && card.accepts);
+const here = (path) => new URL(path, import.meta.url);
+const marks = (text) => text.match(/\{\w+\}/g) ?? [];
 
 test("every language has every text the cards use", async () => {
-  assert.deepEqual((await readdir(new URL("../src/languages/", import.meta.url))).sort(), Object.keys(languages).map((code) => `${code}.js`).sort());
-  const used = new Set();
-  for (const card of cards) for (const [, key] of (await readFile(new URL(`../cards/${card.id}.js`, import.meta.url), "utf8")).matchAll(/\bt\("([^"]+)"/g)) used.add(key);
+  const files = await readdir(here("../src/languages/"));
+  assert.deepEqual(files.sort(), Object.keys(languages).map((language) => `${language}.js`).sort());
+  const code = await Promise.all(cards.map(({ id }) => readFile(here(`../cards/${id}.js`), "utf8")));
+  // As in t("Issues").
+  const used = new Set(Array.from(code.join("\n").matchAll(/\bt\("([^"]+)"/g), ([, key]) => key));
   assert.ok(used.size > 20);
-  for (const [code, { months, words: all }] of Object.entries(languages)) {
-    assert.deepEqual(Object.keys(all).sort(), [...used].sort(), code);
-    for (const [key, text] of Object.entries(all)) assert.deepEqual(marks(text), marks(key), `${code}: ${key}`);
-    assert.equal(new Set(months.map((month) => month.slice(0, 3))).size, 12, code);
+  for (const [language, { months, words: all }] of Object.entries(languages)) {
+    assert.deepEqual(Object.keys(all).sort(), [...used].sort(), language);
+    for (const [key, text] of Object.entries(all)) assert.deepEqual(marks(text), marks(key), `${language}: ${key}`);
+    assert.equal(new Set(months.map((month) => month.slice(0, 3))).size, 12, language);
   }
 });
 test("knows the languages it has, with or without a country", () => {
@@ -23,15 +27,17 @@ test("knows the languages it has, with or without a country", () => {
   for (const locale of ["fr", "", undefined, "constructor", "__proto__", "zh-tw"]) assert.ok(!speaks(locale), locale);
   assert.equal(words("constructor")("Issues"), "Issues");
 });
-for (const card of cards) test(`${card.id} in another language says so, and an unknown one is English`, () => {
-  for (const locale of Object.keys(languages)) {
-    const svg = draw(card, { locale });
-    assertXml(svg);
-    assert.match(svg, new RegExp(` lang="${locale}" `));
-  }
-  assert.equal(draw(card, { locale: "xx" }), draw(card));
-  assert.deepEqual(["es", "xx"].map((value) => card.accepts("locale", value)), [true, false]);
-});
+for (const card of cards) {
+  test(`${card.id} in another language says so, and an unknown one is English`, () => {
+    for (const locale of Object.keys(languages)) {
+      const svg = draw(card, { locale });
+      assertXml(svg);
+      assert.match(svg, new RegExp(` lang="${locale}" `));
+    }
+    assert.equal(draw(card, { locale: "xx" }), draw(card));
+    assert.deepEqual(["es", "xx"].map((value) => card.accepts("locale", value)), [true, false]);
+  });
+}
 test("writes the numbers and dates of the language", async () => {
   const [stats, streak, languagesCard] = ["stats", "streak", "top-langs"].map((id) => cards.find((card) => card.id === id));
   const change = data();

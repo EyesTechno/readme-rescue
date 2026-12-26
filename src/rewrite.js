@@ -5,71 +5,109 @@ import { LIVE } from "./live.js";
 
 export const FOLDER = "profile-cards";
 
-// The options of the old address that the new card understands, and the ones it does not.
-function options(service, card, url, owner) {
-  const kept = new URLSearchParams(), ignored = [];
+export const sameUser = (one, other) => one.toLowerCase() === other.toLowerCase();
+
+// The options of the old address that the new card understands, and the names of the ones it does not.
+function readOptions(service, card, url, owner) {
+  const kept = new URLSearchParams();
+  const ignored = new Set();
   const user = url.searchParams.get(service.user)?.trim();
-  if (user && user.toLowerCase() !== owner.toLowerCase()) kept.set("username", user);
+  if (user && !sameUser(user, owner)) kept.set("username", user);
+
+  const isUnderstood = (name, value) =>
+    card.options.includes(name) && (!value || card.accepts?.(name, value) !== false);
   for (const [name, value] of url.searchParams) {
-    if (name === service.user || kept.has(name) || (name === "locale" && value === "en")) continue;
-    if (card.options.includes(name) && (!value || card.accepts?.(name, value) !== false)) { if (value !== "") kept.set(name, value); }
-    else if (!service.noEffect?.includes(name)) ignored.push(name);
+    const isUsual = name === "locale" && value === "en";
+    if (name === service.user || kept.has(name) || isUsual) continue;
+    if (isUnderstood(name, value)) {
+      if (value !== "") kept.set(name, value);
+    } else if (!service.noEffect?.includes(name)) {
+      ignored.add(name);
+    }
   }
-  return { user, kept, ignored: [...new Set(ignored)] };
+  return { user, kept, ignored: [...ignored] };
 }
 
-// The images of a README that come from a known service. "card" is null if there is nothing to replace it with.
+// The images of a README that come from a known service. "card" is undefined if there is nothing to replace it with.
 export function findCards(readme, { services, cards, owner }) {
   return findImages(readme).flatMap((image) => {
-    let url;
-    try { url = new URL(image.url); } catch { return []; }
+    if (!URL.canParse(image.url)) return [];
+    const url = new URL(image.url);
     const service = services.find((one) => one.matches(url));
     if (!service) return [];
-    const card = cards.find((one) => one.id === service.card), { user, kept, ignored } = options(service, card, url, owner);
+    const card = cards.find((one) => one.id === service.card);
+    const { user, kept, ignored } = readOptions(service, card, url, owner);
     if (!user) return [];
     return [{ ...image, service, card, user, ignored, query: kept.toString(), options: Object.fromEntries(kept) }];
   });
 }
 
-// The same card with the numbers of the owner. Not for a card about one repository, because the owner has another list of them, nor with a name of another site.
-export const canBeOwn = (one, owner) => one.user.toLowerCase() !== owner.toLowerCase() && !one.service.site && !one.card.options.includes("repo");
-export function asOwn(one, owner) {
-  const { username, ...options } = one.options, query = new URLSearchParams(one.query);
+// Whether a card can have the numbers of the owner. Not one about a repository, because the owner has another list
+// of them, nor with a name of another site.
+export const canBeOwn = ({ user, service, card }, owner) =>
+  !sameUser(user, owner) && !service.site && !card.options.includes("repo");
+
+// The same card with the numbers of the owner.
+export function asOwn(card, owner) {
+  const { username, ...options } = card.options;
+  const query = new URLSearchParams(card.query);
   query.delete("username");
-  return { ...one, user: owner, options, query: query.toString(), renamed: true };
+  return { ...card, user: owner, options, query: query.toString(), renamed: true };
 }
 
-// The pictures from here that a README already shows.
-export const ownPictures = (readme) => [...new Set(Array.from(hideCode(readme).matchAll(new RegExp(`${FOLDER}/([\\w.-]+\\.svg)`, "g")), (match) => match[1]))];
+// The names of the pictures from here that a README already shows.
+export function ownPictures(readme) {
+  const pictures = hideCode(readme).matchAll(new RegExp(`${FOLDER}/([\\w.-]+\\.svg)`, "g"));
+  return [...new Set(Array.from(pictures, ([, name]) => name))];
+}
 
 // GitHub shows an image with this ending only in light or only in dark mode, so it stays.
-const mode = (one) => /#gh-(?:dark|light)-mode-only$/.exec(one.url)?.[0] ?? "";
+const modeOf = ({ url }) => /#gh-(?:dark|light)-mode-only$/.exec(url)?.[0] ?? "";
 
-// Replaces those cards and nothing else. The same card used twice is one file. "known" has the cards of a workflow written before, with their files, and "remove" the pieces to take out.
+// "profile-cards/stats.svg", or "stats-2.svg" and so on if it is used.
+function freeFile(id, used) {
+  let file = `${FOLDER}/${id}.svg`;
+  for (let n = 2; used.has(file); n++) file = `${FOLDER}/${id}-${n}.svg`;
+  return file;
+}
+
+// Replaces those cards and nothing else. The same card used twice is one file.
+// - "path" is the place of the README in the repository, and "taken" the files that cannot be used
+// - "known" has the cards of a workflow written before, with their files
+// - "remove" has the pieces to take out
+// Gives the new README, the lines that changed, the cards with their files, and the list for the workflow.
 export function rewrite(readme, found, { path = "README.md", taken = [], known = new Map(), remove = [] } = {}) {
-  const files = new Map(known), used = new Set([...taken, ...known.values()]), list = new Set(), up = "../".repeat(path.split("/").length - 1);
+  const files = new Map(known);
+  const used = new Set([...taken, ...known.values()]);
+  const list = new Set();
   const cards = found.map((one) => {
     const recipe = one.card.id + (one.query && "?" + one.query);
-    if (!files.has(recipe)) {
-      let file = `${FOLDER}/${one.card.id}.svg`;
-      for (let n = 2; used.has(file); n++) file = `${FOLDER}/${one.card.id}-${n}.svg`;
-      used.add(file);
-      files.set(recipe, file);
-    }
+    if (!files.has(recipe)) files.set(recipe, freeFile(one.card.id, used));
     const file = files.get(recipe);
+    used.add(file);
     list.add(`${file}: ${recipe}`);
     return { ...one, file };
   });
-  return { ...edit(readme, [...cards.map((one) => ({ start: one.start, end: one.end, text: up + one.file + mode(one) })), ...remove]), cards, list: [...list] };
+
+  const toRoot = "../".repeat(path.split("/").length - 1);
+  const edits = cards.map((one) => ({ start: one.start, end: one.end, text: toRoot + one.file + modeOf(one) }));
+  return { ...edit(readme, [...edits, ...remove]), cards, list: [...list] };
 }
 
-// The other way: the same cards from another server. Only the server changes, and the user if it was asked for. A card that already uses it is left alone.
+// The address of a card in the server that is alive, and with its new user if it has one.
+function liveAddress(address, { service, user, renamed }) {
+  const moved = address.replace(/^https?:\/\/[^/?#]+/i, () => "https://" + LIVE[service.id]);
+  if (!renamed) return moved;
+  return moved.replace(new RegExp(`([?&;]${service.user}=)[^&]*`), (all, before) => before + user);
+}
+
+// The other way: the same cards from another server. Only the server changes, and the user if it was asked for.
+// A card that already uses it is left alone.
 export function move(readme, found, remove = []) {
-  const cards = found.filter((one) => LIVE[one.service.id] && LIVE[one.service.id] !== new URL(one.url).hostname);
+  const cards = found.filter(({ service, url }) => LIVE[service.id] && LIVE[service.id] !== new URL(url).hostname);
   const edits = cards.map((one) => {
-    let text = readme.slice(one.start, one.end).replace(/^https?:\/\/[^/?#]+/i, () => "https://" + LIVE[one.service.id]);
-    if (one.renamed) text = text.replace(new RegExp(`([?&;]${one.service.user}=)[^&]*`), (all, before) => before + one.user);
-    return { start: one.start, end: one.end, text };
+    const { start, end } = one;
+    return { start, end, text: liveAddress(readme.slice(start, end), one) };
   });
   return { ...edit(readme, [...edits, ...remove]), cards };
 }
