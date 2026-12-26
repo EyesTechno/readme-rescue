@@ -45,7 +45,7 @@ export default {
   since: "0.2.0", // the next version. The page does not offer the card until then
   options: ["theme"], // the ones it uses. The page says which others are lost
   accepts: (name, value) => true, // optional: false for a value it cannot draw, so the page says it
-  needs: (options) => ["repositories"], // also "years" and "repository:name". "user" is there too
+  needs: (options) => ["repositories"], // also "years", "repository:name" and "contributed". "user" is there too
   render: (data, options, { now }) => "<svg>…</svg>",
 };
 ```
