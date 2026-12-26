@@ -4,6 +4,8 @@ import { hideCode, opening } from "./images.js";
 // What is left of a line when its image goes, and shows nothing. A lonely <br> would also turn the Markdown below into plain text.
 const EMPTY = /^\s*(?:#{1,6}\s*)?(?:<br\s*\/?>\s*)*$/i;
 
+const CODE = /^(?: {4}|\t)/;
+
 // "edits" are { start, end, text }. The ones with "remove" also take the lines that are left empty: an empty line would close the HTML around it.
 export function edit(readme, edits) {
   const sorted = edits.toSorted((a, b) => a.start - b.start), changes = [];
@@ -21,11 +23,35 @@ export function edit(readme, edits) {
     }
     now += readme.slice(at, end);
     if (remove && EMPTY.test(now)) now = "";
+    // Four spaces at the start, left by what is gone, would make code.
+    if (remove && CODE.test(now) && !CODE.test(readme.slice(start, end))) now = /^\s*/.exec(readme.slice(start, end))[0] + now.trimStart();
     changes.push({ before: readme.slice(start, end), after: now });
     result += readme.slice(from, start) + now;
     from = end;
   }
   return { readme: result + readme.slice(from), changes };
+}
+
+// How Markdown reads a line that opens a block: a tag alone, or one of these, makes HTML until the next empty line. The rest is a paragraph.
+const TAG = /^\s*<(?:[^<>"']|"[^"]*"|'[^']*')*>\s*$/, BLOCK = /^\s*<(?:!--|\/?(?:center|details|div|h[1-6r]|li|ol|p|summary|table|tbody|td|th|thead|tr|ul)\b)/i;
+const isHtml = (line) => TAG.test(line) || BLOCK.test(line);
+const ALONE = /^ {0,3}(?:#{1,6}(?:\s|$)|(?:[-*_]\s*){3,}$|<!--.*-->\s*$)/;
+// Only images, with their links.
+const IMAGES = /^\s*(?:(?:!?\[[^\[\]]*\]\([^()]*\)|\[!\[[^\[\]]*\]\([^()]*\)\]\([^()]*\)|<(?:[^<>"']|"[^"]*"|'[^']*')*>)\s*)+$/;
+
+// If the first line of a block changes, or goes and the next one is the first, the rest has to be read in the same way. If not, Markdown would show as text, or text as code.
+function holds(readme, first, stop, rest) {
+  const now = rest ?? /^\r?\n?([^\r\n]*)/.exec(readme.slice(stop))[1], above = readme.slice(0, first).split(/\r?\n/).slice(0, -1);
+  let line = readme.slice(first, stop);
+  if (!now.trim() || (rest === undefined && ALONE.test(line))) return true;
+  // The images above can go too.
+  while (above.length && above.at(-1).trim() && !ALONE.test(above.at(-1))) {
+    line = above.pop();
+    if (!/!\[|<img\b/i.test(line) || !IMAGES.test(line)) return true;
+  }
+  if (isHtml(line)) return isHtml(now);
+  // A block below ends a paragraph anyway, but a tag alone does not.
+  return rest === undefined ? BLOCK.test(now) || (!TAG.test(now) && !CODE.test(now)) : !isHtml(now);
 }
 
 // The piece to take out so an image goes, with the link that has only that image. Null if it cannot be done without touching something else.
@@ -57,6 +83,12 @@ export function removal(readme, { start, end }) {
   if (!alone && readme.slice(from, to).includes("\n")) return null;
   // A line that now starts with a tag can be read as HTML until the next empty one.
   if (!alone && /^\s*</.test(rest) && !/^\s*</.test(readme.slice(first, stop))) return null;
+  if (!holds(readme, first, stop, alone ? undefined : rest)) return null;
+  if (!alone) {
+    // "**" with nothing inside is text, and a lonely dash makes a title of the line above.
+    if (/[*_~]/.test(readme[from - 1]) && readme[from - 1] === readme[to]) return null;
+    if (/^\s*(?:[-+*]|\d+[.)])\s*$/.test(rest) && readme.slice(0, first).split("\n").at(-2)?.trim()) return null;
+  }
   if (alone && /^ {0,3}(?:=+|-+)[ \t]*(?:\r?\n|$)/.test(readme.slice(stop + 1))) return null;
   return { start: from, end: to, text: "", remove: true };
 }
