@@ -2,6 +2,7 @@
 import { removal } from "./edit.js";
 import { findImages } from "./images.js";
 import { same } from "./profile.js";
+import { canBeError } from "./readme-stats.js";
 import { FOLDER, asOwn, canBeOwn, findCards, ownPictures, rewrite } from "./rewrite.js";
 import { addCards, readWorkflow, workflow } from "./workflow.js";
 
@@ -17,8 +18,8 @@ async function checkAll(images, { check, progress, stopped }) {
   let done = 0;
   const work = async () => {
     while (waiting.length) {
-      const [address, proxy] = waiting.shift();
-      states.set(address, await check(proxy));
+      const [address, shownAddress] = waiting.shift();
+      states.set(address, await check(shownAddress));
       if (!stopped()) progress(++done, images.size);
     }
   };
@@ -33,7 +34,13 @@ async function findGone(names, isUser) {
   return new Set(names.filter((name, i) => !answers[i]));
 }
 
-// Looks at the images of a profile. "check" says if an address works, is broken or gave no answer.
+// What a card is now, when its image has that state. A picture with the size of an error can be another thing.
+function stateOf(card, state) {
+  if (state !== "error") return { state };
+  return canBeError(card) ? { state: "broken", showsError: true } : { state: "works" };
+}
+
+// Looks at the images of a profile. "check" says if an address works, is broken, shows an error or gave no answer.
 // "progress" is told each one, and if "stopped" says so, the answer is null.
 export async function examine(
   { owner, readme, images },
@@ -45,7 +52,7 @@ export async function examine(
   // Only what GitHub really shows as an image counts.
   const known = findCards(readme, { services, cards, owner })
     .filter((one) => one.card && images.has(shown(one)))
-    .map((one) => ({ ...one, state: states.get(shown(one)) }));
+    .map((one) => ({ ...one, ...stateOf(one, states.get(shown(one))) }));
 
   // A card of an account that changed its name, or that is not there any more, cannot be drawn. It gets the numbers
   // of the owner.
