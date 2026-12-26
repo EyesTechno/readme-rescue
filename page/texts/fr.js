@@ -12,7 +12,7 @@ export default {
   states: { broken: "Cassée", works: "Fonctionne", unsure: "Sans réponse" },
   kept: { works: "Elle reste comme elle est.", unsure: "La réponse a trop tardé, elle reste donc comme elle est. Réessayez plus tard." },
   before: "Avant", after: "Après", nothing: "Les visiteurs ne voient aucune image ici.", sample: "Chiffres d'exemple. L'action dessine les vrais.", alt: (name) => `${name}, avec des chiffres d'exemple`,
-  ignored: (names) => `La nouvelle carte n'utilise pas : ${names}.`, other: (user) => `Cette carte est celle de ${user}.`, useOwn: (user) => `Afficher plutôt les chiffres de ${user}`,
+  ignored: (names) => `La nouvelle carte n'utilise pas : ${names}.`, other: (user) => `Cette carte est celle de ${user}.`, useOwn: (user) => `Afficher plutôt les chiffres de ${user}`, gone: (user, owner) => `Il n'y a plus d'utilisateur nommé ${user} sur GitHub, cette carte affiche donc les chiffres de ${owner}.`,
   jump: (n) => `${n === 1 ? "La réparer" : "Les réparer"} en 3 étapes`,
   layout: (name) => `La disposition « ${name} » n'est pas disponible, la carte est donc dessinée comme une liste.`,
   others: (n) => (n === 1 ? "Une autre image est cassée aussi, mais il n'y a pas de carte pour elle ici." : `${n} autres images sont cassées aussi, mais il n'y a pas de carte pour elles ici.`),

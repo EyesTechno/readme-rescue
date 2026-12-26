@@ -12,7 +12,7 @@ export default {
   states: { broken: "Quebrado", works: "Funciona", unsure: "Sem resposta" },
   kept: { works: "Fica como está.", unsure: "Demorou demais para responder, por isso fica como está. Tente de novo mais tarde." },
   before: "Antes", after: "Depois", nothing: "Quem visita o perfil não vê nenhuma imagem aqui.", sample: "Números de exemplo. A ação desenha os verdadeiros.", alt: (name) => `${name}, com números de exemplo`,
-  ignored: (names) => `O novo cartão não usa: ${names}.`, other: (user) => `Este cartão é de ${user}.`, useOwn: (user) => `Mostrar os números de ${user}`,
+  ignored: (names) => `O novo cartão não usa: ${names}.`, other: (user) => `Este cartão é de ${user}.`, useOwn: (user) => `Mostrar os números de ${user}`, gone: (user, owner) => `Não há mais nenhum usuário chamado ${user} no GitHub, então este cartão mostra os números de ${owner}.`,
   jump: (n) => `${n === 1 ? "Consertar" : "Consertar todos"} em 3 passos`,
   layout: (name) => `O layout "${name}" não está disponível, por isso o cartão é desenhado como uma lista.`,
   others: (n) => (n === 1 ? "Outra imagem também está quebrada, mas aqui não há cartão para ela." : `Outras ${n} imagens também estão quebradas, mas aqui não há cartão para elas.`),

@@ -14,6 +14,8 @@ const PROFILES = {
   fine: { readme: `![](${STREAK})`, images: [STREAK] },
   counter: { readme: "# Hi\n\n<p>\n  <img src=\"https://example.com/visits.svg\">\n  text\n</p>\n", images: ["https://example.com/visits.svg"] },
   picture: { readme: `<picture><source media="(prefers-color-scheme: dark)" srcset="${S}?username=picture&theme=dark&hide=issues,prs"><img src="${S}?username=picture"></picture>`, images: [`${S}?username=picture&theme=dark&hide=issues`, `${S}?username=picture`] },
+  newname: { readme: `![](${S}?username=oldname&theme=dark) ![](${S}?username=hubot)`, images: [`${S}?username=oldname&theme=dark`, `${S}?username=hubot`] },
+  moved: { readme: "Hi", images: [], repository: "newer/moved" },
   repaired: { readme: "![](profile-cards/stats.svg)", images: [] },
   plain: { readme: "Hi", images: [] },
 };
@@ -27,11 +29,12 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://api.github.com/**", (route) => {
     const path = new URL(route.request().url()).pathname, user = path.split("/")[2], profile = PROFILES[user];
     if (user === "busy") return route.fulfill({ status: 403, json: {}, headers: { "access-control-allow-origin": "*" } });
+    if (path.startsWith("/users/")) return user === "oldname" ? route.fulfill({ status: 404, json: {} }) : route.fulfill({ json: { login: user, type: "User" } });
     if (!profile) return route.fulfill({ status: 404, json: {} });
     if (path.endsWith("/contents/profile-cards")) return saved ? route.fulfill({ json: saved.map((name) => ({ name })) }) : route.fulfill({ status: 404, json: {} });
     if (path.endsWith("/profile-cards.yml")) return written ? route.fulfill({ contentType: "text/plain", body: written }) : route.fulfill({ status: 404, json: {} });
     if (route.request().headers().accept.includes("html")) return route.fulfill({ contentType: "text/html", body: profile.images.map(image).join("") });
-    return route.fulfill({ json: { path: "README.md", html_url: `https://github.com/${user}/${user}/blob/main/README.md`, content: Buffer.from(profile.readme).toString("base64").replace(/.{60}/g, "$&\n") } });
+    return route.fulfill({ json: { path: "README.md", html_url: `https://github.com/${profile.repository ?? `${user}/${user}`}/blob/main/README.md`, content: Buffer.from(profile.readme).toString("base64").replace(/.{60}/g, "$&\n") } });
   });
   await page.route("https://camo.githubusercontent.com/**", (route) => {
     const address = Buffer.from(new URL(route.request().url()).pathname.slice(1), "hex").toString();
@@ -187,6 +190,21 @@ test("removes another broken image only if the person wants", async ({ page }) =
   await expect(changes.locator("ins")).toHaveCount(2);
   await choice.uncheck();
   await expect(changes).not.toContainText("badge.svg");
+});
+
+test("shows the numbers of the owner in a card of a name that is not there any more", async ({ page }) => {
+  await page.goto("/?user=newname");
+  await expect(page.getByText("There is no user called oldname on GitHub now, so this card shows the numbers of newname.")).toBeVisible();
+  await expect(page.getByLabel("Show the numbers of newname instead")).toHaveCount(1);
+  await page.getByText("See the whole workflow").click();
+  const file = page.getByRole("region", { name: "Workflow file" });
+  await expect(file).toContainText("profile-cards/stats.svg: stats?theme=dark\n");
+  await expect(file).toContainText("profile-cards/stats-2.svg: stats?username=hubot");
+});
+
+test("does not repair a repository with the old name of the account, because no profile shows it", async ({ page }) => {
+  await page.goto("/?user=moved");
+  await expect(status(page)).toContainText("There is no profile README");
 });
 
 test("repairs both images of a picture, also with a comma in the address", async ({ page }) => {

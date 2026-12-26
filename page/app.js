@@ -1,7 +1,7 @@
 import { $, el, say } from "./dom.js";
 import { NAMES, lang, setLang, t } from "./i18n.js";
 import { cards, services } from "./list.js";
-import { check, loadProfile, same, savedWorkflow } from "./profile.js";
+import { check, isUser, loadProfile, same, savedWorkflow } from "./profile.js";
 import { own, steps } from "./steps.js";
 import { today } from "../src/days.js";
 import { example } from "../src/example.js";
@@ -26,7 +26,8 @@ function cardItem(one, owner, choose) {
   const host = new URL(one.url).hostname, layout = one.options.layout, notes = [];
   let picture = one.state === "broken" ? preview(one.card, one.options, one.user) : null, choice = null;
   if (one.state === "broken") {
-    if (!one.service.site && one.user.toLowerCase() !== owner.toLowerCase()) notes.push(t.other(one.user));
+    if (one.gone) notes.push(t.gone(one.gone, owner));
+    else if (!one.service.site && one.user.toLowerCase() !== owner.toLowerCase()) notes.push(t.other(one.user));
     if (canBeOwn(one, owner)) choice = tick(t.useOwn(owner), (yes) => {
       const now = yes ? asOwn(one, owner) : one, next = preview(now.card, now.options, now.user);
       picture.replaceWith(next);
@@ -54,7 +55,7 @@ async function rescue(user) {
     const profile = await loadProfile(user), { owner, readme, images } = profile;
     if (mine !== turn) return;
     // Only what GitHub really shows as an image counts.
-    const found = findCards(readme, { services, cards, owner }).filter((one) => one.card && images.has(shown(one)));
+    let found = findCards(readme, { services, cards, owner }).filter((one) => one.card && images.has(shown(one)));
     const states = new Map(), list = [...images];
     let done = 0;
     say(t.loading(0, list.length));
@@ -67,8 +68,13 @@ async function rescue(user) {
     }));
     if (mine !== turn) return;
     for (const one of found) one.state = states.get(shown(one));
+    // A card of an account that changed its name, or that is not there any more, cannot be drawn. It gets the numbers of the owner.
+    const others = [...new Set(found.filter((one) => one.state === "broken" && canBeOwn(one, owner)).map((one) => one.user))];
+    const gone = new Set((await Promise.all(others.map(async (name) => (await isUser(name) ? [] : [name])))).flat());
+    if (mine !== turn) return;
+    found = found.map((one) => (one.state === "broken" && canBeOwn(one, owner) && gone.has(one.user) ? { ...asOwn(one, owner), gone: one.user } : one));
     const broken = found.filter((one) => one.state === "broken"), known = new Set(found.map(shown));
-    const others = [...states].filter(([address, state]) => state === "broken" && !known.has(address)).map(([address]) => address);
+    const rest = [...states].filter(([address, state]) => state === "broken" && !known.has(address)).map(([address]) => address);
 
     const [before, saved] = await Promise.all([own(profile), broken.length ? savedWorkflow(profile) : null]);
     if (mine !== turn) return;
@@ -90,7 +96,7 @@ async function rescue(user) {
       broken.length ? el("p", {}, el("a", { className: "button main", href: "#repair", textContent: t.jump(broken.length), onclick: (event) => { event.preventDefault(); $("repair").scrollIntoView(); $("repair").focus({ preventScroll: true }); } })) : null,
       found.length ? el("ul", { className: "cards" }, ...[...found].sort((a, b) => order[a.state] - order[b.state]).map((one) => cardItem(one, owner, choose))) : null,
       before?.box,
-      others.length ? el("details", { open: !broken.length }, el("summary", { textContent: t.others(others.length) }), el("p", { className: "soft", textContent: t.othersText }), el("ul", { className: "others" }, ...others.map(other))) : null,
+      rest.length ? el("details", { open: !broken.length }, el("summary", { textContent: t.others(rest.length) }), el("p", { className: "soft", textContent: t.othersText }), el("ul", { className: "others" }, ...rest.map(other))) : null,
       repair,
     ].filter(Boolean));
     $("status").focus({ preventScroll: true });
