@@ -51,3 +51,9 @@ test("gives the short numbers the digits asked for", () => {
   assert.deepEqual(["0", "1", "2", "7", "x"].map(issues), ["12k", "12.3k", "12.39k", "12.39k", "12.3k"]);
   assert.equal(texts(draw(card, { number_precision: "2" }, change))[2], "128");
 });
+test("nobody is in the top 0.0%", () => {
+  const change = data();
+  Object.assign(change.user, { commits: 9e4, pullRequests: 9e4, issues: 9e4, reviews: 9e4, followers: 9e6 });
+  change.repositories[0].stars = 9e6;
+  assert.equal(texts(draw(card, { rank_icon: "percentile" }, change)).at(-1), "0.1%");
+});

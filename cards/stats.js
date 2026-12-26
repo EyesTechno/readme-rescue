@@ -52,7 +52,7 @@ export default {
     const wide = Math.round(number(options.card_width, ring ? 450 : 320, ring ? 340 : 280, 1200)), height = Math.round(Math.max(top + rows.length * line + 4, ring ? (titled ? 150 : 120) : 0));
     const title = options.custom_title || t("{name}'s GitHub stats", { name: owner(user) }), right = ring ? wide - 150 : wide - 25;
     const inTop = options.rank_icon === "percentile", { level, top: percent } = rank({ commits, pullRequests: user.pullRequests, issues: user.issues, reviews: user.reviews, stars, followers: user.followers }, all);
-    const part = t.point(`${percent.toFixed(1)}%`), digits = /^[0-9]+$/.test(options.number_precision ?? "") ? Math.min(2, Number(options.number_precision)) : undefined;
+    const part = t.point(`${Math.max(0.1, percent).toFixed(1)}%`), digits = /^[0-9]+$/.test(options.number_precision ?? "") ? Math.min(2, Number(options.number_precision)) : undefined;
     const shown = (value) => (typeof value === "string" ? t.point(value) : options.number_format === "long" ? t.full(value) : t.point(short(value, digits)));
 
     const body = rows.map(([id, label, value, icon = id], i) => {
