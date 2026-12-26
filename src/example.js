@@ -17,6 +17,7 @@ export function example(login, last) {
       repository("two", 27, [language("Python", "#3572A5", 31000), language("Shell", "#89e051", 4000)]),
       repository("three", 5, [language("TypeScript", "#3178c6", 23000)]),
     ],
+    repository: { name: "", owner: login, description: "The description of the repository", archived: false, template: false, stars: 96, forks: 14, language: { name: "JavaScript", color: "#f1e05a" } },
     years: [{ year: Number(last.slice(0, 4)), commits: 640, days }],
   };
 }

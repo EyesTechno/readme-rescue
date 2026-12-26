@@ -42,8 +42,9 @@ Three new files: `cards/<id>.js`, `test/cards/<id>.test.js` and `docs/cards/<id>
 export default {
   id: "example",
   name: "Example",
+  since: "0.2.0", // the next version. The page does not offer the card until then
   options: ["theme"], // the ones it uses. The page says which others are lost
-  needs: (options) => ["repositories"], // also "years". "user" is always there
+  needs: (options) => ["repositories"], // also "years" and "repository:name". "user" is there too
   render: (data, options, { now }) => "<svg>…</svg>",
 };
 ```
@@ -67,4 +68,4 @@ export default {
 
 1. Merge everything and wait for the tests.
 2. Create the tag on that commit.
-3. Put the commit and the version in `src/release.js`, so new workflows use it.
+3. Put the commit and the version in `src/release.js`, so new workflows use it. From then on, the page offers the cards with that `since`.

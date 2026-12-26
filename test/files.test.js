@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "../src/load.js";
 import { MARK, escape } from "../src/svg.js";
+import { ACTION, isReleased } from "../src/release.js";
 import { readCardList } from "../src/card-list.js";
 import { assertXml, data, draw } from "./helpers.js";
 
@@ -42,7 +43,7 @@ for (const card of cards) {
     assertXml(draw(card, {}, change));
   });
   test(`${card.id} survives odd numbers in the options`, () => {
-    for (const value of ["-1", "0", "1e9", "abc", "NaN", "Infinity"]) assertXml(draw(card, Object.fromEntries(card.options.filter((option) => !/title|theme|date_format/.test(option)).map((option) => [option, value]))));
+    for (const value of ["-1", "0", "1e9", "abc", "NaN", "Infinity"]) assertXml(draw(card, Object.fromEntries(card.options.filter((option) => !/title|theme|date_format|^repo$/.test(option)).map((option) => [option, value]))));
   });
 }
 
@@ -50,7 +51,11 @@ test("every service replaces with a card that exists", () => {
   for (const service of services) assert.ok(cards.some((card) => card.id === service.card), service.id);
 });
 test("only one service takes each address", () => {
-  for (const address of ["https://github-readme-stats.vercel.app/api?username=a", "https://github-readme-stats.vercel.app/api/top-langs/?username=a", "https://streak-stats.demolab.com?user=a", "https://github-profile-trophy.vercel.app/?username=a", "https://github-readme-activity-graph.vercel.app/graph?username=a"]) assert.equal(services.filter((one) => one.matches(new URL(address))).length, 1, address);
+  for (const address of ["https://github-readme-stats.vercel.app/api?username=a", "https://github-readme-stats.vercel.app/api/top-langs/?username=a", "https://github-readme-stats.vercel.app/api/pin/?username=a&repo=b", "https://streak-stats.demolab.com?user=a", "https://github-profile-trophy.vercel.app/?username=a", "https://github-readme-activity-graph.vercel.app/graph?username=a"]) assert.equal(services.filter((one) => one.matches(new URL(address))).length, 1, address);
+});
+test("the page waits for the version that can draw a card", () => {
+  assert.deepEqual([{}, { since: "0.2.0" }, { since: "0.10.0" }, { since: "1.0.0" }].map((card) => isReleased(card, "0.2.1")), [true, true, false, false]);
+  assert.match(ACTION, /# v\d+\.\d+\.\d+$/);
 });
 test("the texts of escape stay text", () => assert.equal(escape(`<a b="c">&'`), "&#60;a b=&#34;c&#34;&#62;&#38;&#39;"));
 

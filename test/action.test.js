@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { run } from "../src/action.js";
 import { client } from "../src/github.js";
 import { MARK } from "../src/svg.js";
-import { NOW, data } from "./helpers.js";
+import { NOW, data, texts } from "./helpers.js";
 
 const answer = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
 const id = (text) => createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0${text}`).digest("hex");
@@ -26,6 +26,10 @@ function github({ files = {}, users = ["octocat"], stale = 0, refuse } = {}) {
       return answer({ data: { createCommitOnBranch: { commit: { url: "https://github.com/c/1" } } } });
     }
     if (query.includes("ref(qualifiedName")) return answer({ data: { repository: { ref: { target: { oid: "abc" } }, ...Object.fromEntries(Object.entries(variables).filter(([key]) => /^p\d/.test(key)).map(([key, value]) => { const text = files[value.split(":")[1]]; return ["f" + key.slice(1), text === undefined ? null : { oid: id(text), text }]; })) } } });
+    if (query.includes("repository(owner: $login")) {
+      if (variables.name === "gone") return answer({ data: { repository: null }, errors: [{ type: "NOT_FOUND", message: "Could not resolve" }] });
+      return answer({ data: { repository: { name: variables.name, owner: { login: variables.login }, descriptionHTML: '<div><g-emoji class="g-emoji">⚡</g-emoji> Fish &amp; chips &lt;3 &#39;<img class="emoji" alt=":octocat:" src="https://a.b"></div>', isPrivate: variables.name === "secret", isArchived: false, isTemplate: false, stargazerCount: 1234, forkCount: 5, primaryLanguage: null } } });
+    }
     if (!users.includes(variables.login)) return answer({ data: { user: null }, errors: [{ type: "NOT_FOUND", message: "Could not resolve" }] });
     if (query.includes("repositories(")) return answer({ data: { user: { repositories: { pageInfo: { hasNextPage: !variables.after, endCursor: "next" }, nodes: [{ name: "a", isFork: false, createdAt: "2020-01-01T00:00:00Z", stargazerCount: 5, languages: { edges: [{ size: 10, node: { name: "C", color: null } }] } }] } } } });
     const collection = { contributionYears: [2026, 2025], totalCommitContributions: 7, restrictedContributionsCount: 0, totalPullRequestReviewContributions: 1, contributionCalendar: calendar };
@@ -69,6 +73,18 @@ test("a card that fails does not stop the others, and the run says it", async ()
   assert.equal(code, 1);
   assert.match(log, /^::error::b\.svg: There is no GitHub user called "nobody"/m);
   assert.deepEqual(Object.keys(hub.files), ["a.svg"]);
+});
+test("draws repositories, also those of an organization, and reads each one once", async () => {
+  const hub = github(), { code } = await go(hub, "a.svg: pin?username=acme&repo=one\nb.svg: pin?username=acme&repo=one&theme=dark\nc.svg: pin?username=acme&repo=two");
+  assert.equal(code, 0);
+  assert.equal(hub.asked.filter((query) => query.includes("descriptionHTML")).length, 2);
+  assert.ok(texts(hub.files["a.svg"]).includes("⚡ Fish & chips <3 '"));
+  assert.ok(texts(hub.files["a.svg"]).includes("1.2k"));
+});
+test("a repository that is missing, private or not said has no card", async () => {
+  const { code, log } = await go(github(), "a.svg: pin?repo=gone\nb.svg: pin?repo=secret\nc.svg: pin");
+  assert.equal(code, 1);
+  for (const text of [/a\.svg: There is no public repository called "octocat\/gone"/, /b\.svg: "octocat\/secret" is private/, /c\.svg: Say which repository/]) assert.match(log, text);
 });
 test("retries when someone pushed in the meantime", async () => {
   const hub = github({ stale: 1 });
