@@ -2,7 +2,7 @@
 
 Thanks for helping. You need Node.js 22 or later. Run `npm install` once, then `npm test`.
 
-To see the page, run `npm start` and open http://localhost:8124. To test it in a browser, run `npx playwright install` and `npm run test:page`.
+To see the page, run `npm start` and open http://localhost:8124. To test it in a browser, run `npx playwright install` and `npm run test:page`. If the port is taken, set another one in `PORT`.
 
 ## Where things are
 

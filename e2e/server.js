@@ -5,6 +5,7 @@ import { extname, join, normalize } from "node:path";
 import "../build.js";
 
 const root = join(import.meta.dirname, "..", "_site");
+const port = Number(process.env.PORT) || 8124;
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 
 createServer(async (request, response) => {
@@ -13,4 +14,4 @@ createServer(async (request, response) => {
     const file = join(root, path === "/" ? "index.html" : path), body = await readFile(file);
     response.writeHead(200, { "Content-Type": types[extname(file)] || "text/plain", "Cache-Control": "no-store" }).end(body);
   } catch { response.writeHead(404).end(); }
-}).listen(8124, "localhost", () => console.log("http://localhost:8124"));
+}).listen(port, "localhost", () => console.log(`http://localhost:${port}`));
