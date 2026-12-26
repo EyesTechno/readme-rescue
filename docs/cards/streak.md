@@ -15,7 +15,7 @@ The current streak is still alive if today has no contributions yet. Days end at
 | Option | What it does |
 | --- | --- |
 | `theme` | One of the names in [streak.js](../../themes/streak.js). Without it, the card follows the light or dark mode |
-| `background`, `border`, `stroke`, `ring`, `fire`, `currStreakNum`, `sideNums`, `currStreakLabel`, `sideLabels`, `dates` | Colours in hexadecimal, without `#`. Names like `red` are not read. `background` can be a gradient |
+| `background`, `border`, `stroke`, `ring`, `fire`, `currStreakNum`, `sideNums`, `currStreakLabel`, `sideLabels`, `dates` | Colours in hexadecimal, without `#`, or by their name in CSS, like `red`. `background` can be a gradient |
 | `mode` | `weekly` to count weeks, from Sunday to Saturday |
 | `exclude_days` | Days that do not break the streak, like `Sat,Sun` |
 | `date_format` | Like `M j[, Y]`. What is in brackets is left out in the current year |
