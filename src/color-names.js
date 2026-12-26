@@ -1,5 +1,6 @@
 // The colours that CSS knows by name: https://www.w3.org/TR/css-color-4/#named-colors
-const NAMES = new Map(`
+const NAMES = new Map(
+  `
 aliceblue f0f8ff, antiquewhite faebd7, aqua 00ffff, aquamarine 7fffd4, azure f0ffff, beige f5f5dc, bisque ffe4c4, black 000000, blanchedalmond ffebcd,
 blue 0000ff, blueviolet 8a2be2, brown a52a2a, burlywood deb887, cadetblue 5f9ea0, chartreuse 7fff00, chocolate d2691e, coral ff7f50,
 cornflowerblue 6495ed, cornsilk fff8dc, crimson dc143c, cyan 00ffff, darkblue 00008b, darkcyan 008b8b, darkgoldenrod b8860b, darkgray a9a9a9,
@@ -19,7 +20,11 @@ purple 800080, rebeccapurple 663399, red ff0000, rosybrown bc8f8f, royalblue 416
 seagreen 2e8b57, seashell fff5ee, sienna a0522d, silver c0c0c0, skyblue 87ceeb, slateblue 6a5acd, slategray 708090, slategrey 708090, snow fffafa,
 springgreen 00ff7f, steelblue 4682b4, tan d2b48c, teal 008080, thistle d8bfd8, tomato ff6347, transparent 00000000, turquoise 40e0d0, violet ee82ee,
 wheat f5deb3, white ffffff, whitesmoke f5f5f5, yellow ffff00, yellowgreen 9acd32
-`.trim().split(/,\s+/).map((one) => one.split(" ")));
+`
+    .trim()
+    .split(/,\s+/)
+    .map((one) => one.split(" ")),
+);
 
 // "red" is "ff0000". Anything else stays as it is.
 export const named = (value) => NAMES.get(value?.trim().toLowerCase()) ?? value;

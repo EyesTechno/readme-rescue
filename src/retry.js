@@ -10,7 +10,11 @@ export const lasting = (message, more) => Object.assign(new Error(message), { is
 // of an error of the network.
 export async function retry(ask, { wait = sleep, pauseFor, unreachable }) {
   for (let attempt = 1; ; attempt++) {
-    const { answer, problem, pause = pauseFor(attempt) } = await ask().catch((error) => {
+    const {
+      answer,
+      problem,
+      pause = pauseFor(attempt),
+    } = await ask().catch((error) => {
       if (error.isLasting) throw error;
       return { problem: `${unreachable}: ${error.message}` };
     });

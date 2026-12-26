@@ -126,11 +126,7 @@ function* inDefinitions(text) {
 export function findImages(readme) {
   const text = hideCode(readme);
   const found = new Map();
-  for (const { start, raw, seen = raw, isMarkdown } of [
-    ...inMarkdown(text),
-    ...inHtml(text),
-    ...inDefinitions(text),
-  ]) {
+  for (const { start, raw, seen = raw, isMarkdown } of [...inMarkdown(text), ...inHtml(text), ...inDefinitions(text)]) {
     if (!/^https?:\/\//i.test(raw)) continue;
     const image = { start, end: start + raw.length, url: readEntities(isMarkdown ? readEscapes(raw) : raw) };
     if (seen !== raw) image.seen = readEntities(seen);

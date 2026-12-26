@@ -8,8 +8,5 @@ testAddresses(service, {
     "http://github-readme-streak-stats.herokuapp.com?user=a",
     "https://nirzak-streak-stats.vercel.app/?user=a",
   ],
-  others: [
-    "https://github-readme-streak-stats.herokuapp.com/demo/?user=a",
-    "https://example.com/streak-stats?user=a",
-  ],
+  others: ["https://github-readme-streak-stats.herokuapp.com/demo/?user=a", "https://example.com/streak-stats?user=a"],
 });

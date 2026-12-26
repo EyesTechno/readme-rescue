@@ -42,8 +42,7 @@ function decode(base64) {
 // known.
 function readPlace({ html_url: address, path }) {
   const withoutPath = address.slice(0, -encodeURI(path).length - 1);
-  const [, owner, repository, branch] =
-    /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(withoutPath) || [];
+  const [, owner, repository, branch] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(withoutPath) || [];
   return { owner, repository, branch };
 }
 

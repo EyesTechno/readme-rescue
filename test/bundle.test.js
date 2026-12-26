@@ -53,12 +53,19 @@ function start(t, given = {}) {
 }
 
 test("the server starts as the manifest says, with a token or without", async (t) => {
-  for (const [given, sent] of [[{}, false], [{ token: "ghp_mine" }, true]]) {
+  for (const [given, sent] of [
+    [{}, false],
+    [{ token: "ghp_mine" }, true],
+  ]) {
     const { client, asked } = await start(t, given);
     const { tools } = await client.listTools();
     assert.equal(client.getServerVersion().version, manifest.version);
-    assert.deepEqual(tools.map((tool) => tool.name), manifest.tools.map((tool) => tool.name));
-    const call = async (name) => (await client.callTool({ name, arguments: { username: "octocat" } })).structuredContent;
+    assert.deepEqual(
+      tools.map((tool) => tool.name),
+      manifest.tools.map((tool) => tool.name),
+    );
+    const call = async (name) =>
+      (await client.callTool({ name, arguments: { username: "octocat" } })).structuredContent;
     assert.equal((await call("check_profile_readme")).summary, "2 of 3 known cards on octocat's profile are broken.");
     assert.equal((await call("repair_profile_readme")).workflow.action, "create");
     // The token is only for the API, never for the images.

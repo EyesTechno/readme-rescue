@@ -20,13 +20,7 @@ const profile = {
 
 export const CHECK_INPUT = z.strictObject({
   ...profile,
-  limit: z
-    .number()
-    .int()
-    .min(1)
-    .max(100)
-    .default(20)
-    .describe("Most items in each list. The broken ones go first"),
+  limit: z.number().int().min(1).max(100).default(20).describe("Most items in each list. The broken ones go first"),
 });
 
 export const REPAIR_INPUT = z.strictObject({
@@ -82,9 +76,7 @@ export const CHECKED = z.object({
   no_answer: z.number().int().describe("Images that did not answer in time, so nobody knows if they are broken"),
   own_cards: z
     .object({ total: z.number().int(), missing: z.array(z.string()) })
-    .describe(
-      "Pictures from readme-rescue that the README already shows, and the ones that are not in the repository",
-    ),
+    .describe("Pictures from readme-rescue that the README already shows, and the ones that are not in the repository"),
 });
 
 export const REPAIRED = z.object({

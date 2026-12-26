@@ -68,7 +68,11 @@ export default {
       : "No commits in repositories of other people in the last year";
 
     // The columns are as wide as their widest text.
-    const columnOf = (key) => widest(rows.map((row) => row[key]), 13);
+    const columnOf = (key) =>
+      widest(
+        rows.map((row) => row[key]),
+        13,
+      );
     const starX = RIGHT - columnOf("stars") - 22;
     const commitsX = starX - GAP;
     const nameRoom = commitsX - columnOf("commits") - GAP - MARGIN;

@@ -169,8 +169,6 @@ export function removal(readme, image) {
   const start = lineStart(readme, from);
   const end = lineEnd(readme, to);
   const rest = readme.slice(start, from) + readme.slice(to, end);
-  const canGo = EMPTY.test(rest)
-    ? canGoAlone(readme, start, end)
-    : canGoFromLine(readme, [from, to], start, end, rest);
+  const canGo = EMPTY.test(rest) ? canGoAlone(readme, start, end) : canGoFromLine(readme, [from, to], start, end, rest);
   return canGo ? { start: from, end: to, text: "", remove: true } : null;
 }

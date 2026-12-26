@@ -168,8 +168,7 @@ function limitContent(files, most) {
   return { limited, notes };
 }
 
-const describeChange = ({ removed, added }) =>
-  short(added === undefined ? `- ${removed}` : `+ ${added}`, LONGEST_LINE);
+const describeChange = ({ removed, added }) => short(added === undefined ? `- ${removed}` : `+ ${added}`, LONGEST_LINE);
 
 export async function repairReadme(session, input) {
   const { profile, seen } = await look(session, input);

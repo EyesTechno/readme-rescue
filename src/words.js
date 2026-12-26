@@ -31,7 +31,6 @@ export function words(locale) {
     full: (value) => (language ? value.toLocaleString(lang) : full(value)),
     // "12.3k" and "24.8%" have a comma in these languages.
     point: (text) => (language ? text.replace(".", ",") : text),
-    date: (date, pattern, last) =>
-      format(date, pattern || language?.date || ENGLISH_DATE, last, language?.months),
+    date: (date, pattern, last) => format(date, pattern || language?.date || ENGLISH_DATE, last, language?.months),
   });
 }
