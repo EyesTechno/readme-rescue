@@ -1,12 +1,12 @@
 // What the action does: draws each card and saves the ones that changed.
-import { account, client } from "./github.js";
+import { account, client, sleep } from "./github.js";
 import { load } from "./load.js";
 import { publish } from "./publish.js";
 import { readCardList } from "./card-list.js";
 
 const clean = (text) => String(text).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
 
-export async function run(env, { fetch, wait, now = new Date(), log = console.log } = {}) {
+export async function run(env, { fetch, wait = sleep, now = new Date(), log = console.log } = {}) {
   const token = env.INPUT_TOKEN, repository = env.GITHUB_REPOSITORY;
   if (!token) throw new Error('There is no token. Remove the "token" input to use the one of the workflow.');
   if (env.GITHUB_REF_TYPE && env.GITHUB_REF_TYPE !== "branch") throw new Error("Run the workflow from a branch, not from a tag.");
@@ -23,7 +23,7 @@ export async function run(env, { fetch, wait, now = new Date(), log = console.lo
     }
   }
   if (files.length) {
-    const { changed, url } = await publish(graphql, { repository, branch: env.GITHUB_REF_NAME, files });
+    const { changed, url } = await publish(graphql, { repository, branch: env.GITHUB_REF_NAME, files, wait });
     log(changed.length ? `Saved ${changed.join(", ")}: ${url}` : "The cards did not change.");
   }
   // A card that failed keeps its last good picture, and the run says so.

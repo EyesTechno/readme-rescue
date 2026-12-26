@@ -11,7 +11,7 @@ const answer = (body, status = 200, headers = {}) => new Response(JSON.stringify
 const id = (text) => createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0${text}`).digest("hex");
 
 // A GitHub with one repository. "files" is what it holds.
-function github({ files = {}, users = ["octocat"], stale = 0, refuse, busy } = {}) {
+function github({ files = {}, users = ["octocat"], stale = 0, moved = { type: "STALE_DATA", message: "Expected branch to point to another commit" }, refuse, busy } = {}) {
   const commits = [], asked = [];
   const calendar = { weeks: [{ contributionDays: data().user.days.map(({ date, count }) => ({ date, contributionCount: count })) }] }, n = (totalCount) => ({ totalCount });
   const fetch = async (url, { body, headers }) => {
@@ -21,7 +21,7 @@ function github({ files = {}, users = ["octocat"], stale = 0, refuse, busy } = {
     assert.equal(headers.Authorization, "Bearer secret");
     if (query.startsWith("mutation")) {
       if (refuse) return answer({ errors: [refuse] });
-      if (stale-- > 0) return answer({ errors: [{ type: "STALE_DATA", message: "Expected branch to point to another commit" }] });
+      if (stale-- > 0) return answer({ errors: [moved] });
       for (const { path, contents } of variables.input.fileChanges.additions) files[path] = Buffer.from(contents, "base64").toString();
       commits.push(variables.input);
       return answer({ data: { createCommitOnBranch: { commit: { url: "https://github.com/c/1" } } } });
@@ -126,12 +126,18 @@ test("waits while WakaTime is counting, and says what went wrong", async () => {
   assert.deepEqual([result.languages, times], [[{ name: "Go", seconds: 60 }], 2]);
 });
 test("retries when someone pushed in the meantime", async () => {
-  const hub = github({ stale: 1 });
-  assert.equal((await go(hub, "a.svg: stats")).code, 0);
-  assert.equal(hub.commits.length, 1);
+  // The two answers that GitHub gives.
+  const one = "0123456789".repeat(4), another = "abcdef0123".repeat(4);
+  for (const moved of [{ type: "STALE_DATA", message: `Expected branch to point to "${one}" but it did not.  Pull and try again.` }, { type: "FORBIDDEN", message: `is at ${another} but expected ${one}` }]) {
+    const hub = github({ stale: 4, moved });
+    assert.equal((await go(hub, "a.svg: stats")).code, 0);
+    assert.equal(hub.commits.length, 1);
+    await assert.rejects(go(github({ stale: 99, moved }), "a.svg: stats"), /could not be saved/);
+  }
 });
 test("says how to fix a missing permission", async () => {
   await assert.rejects(go(github({ refuse: { type: "FORBIDDEN", message: "Resource not accessible by integration" } }), "a.svg: stats"), /contents: write/);
+  await assert.rejects(go(github({ refuse: { type: "FORBIDDEN", message: "Something else" } }), "a.svg: stats"), /could not be saved.*Something else/);
 });
 test("does not run in pull requests, from a tag or without a token", async () => {
   const hub = github();

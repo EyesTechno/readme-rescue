@@ -2,7 +2,7 @@
 import { wakatime } from "./wakatime.js";
 
 const API = "https://api.github.com/graphql";
-const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+export const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 
 export function client(token, { fetch: ask = fetch, wait = sleep } = {}) {
   return async function graphql(query, variables = {}) {

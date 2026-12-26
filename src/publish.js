@@ -9,7 +9,10 @@ const HEAD = (count) => `query($owner: String!, $name: String!, $branch: String!
 } }`;
 const COMMIT = "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { url } } }";
 
-export async function publish(graphql, { repository, branch, files }) {
+// GitHub has two answers when the branch moved, and one of them looks like a missing permission: "is at <commit> but expected <commit>".
+const moved = ({ type, message }) => type === "STALE_DATA" || /but expected [0-9a-f]{40}|expected .*(head|branch)/i.test(message);
+
+export async function publish(graphql, { repository, branch, files, wait }) {
   const [owner, name] = repository.split("/");
   for (let attempt = 1; ; attempt++) {
     const paths = Object.fromEntries(files.map(({ file }, i) => [`p${i}`, `refs/heads/${branch}:${file}`]));
@@ -30,9 +33,9 @@ export async function publish(graphql, { repository, branch, files }) {
       const { createCommitOnBranch: { commit } } = await graphql(COMMIT, { input });
       return { changed: changed.map((one) => one.file), url: commit.url };
     } catch (error) {
-      // Someone pushed in the meantime: look again and retry.
-      if (attempt < 3 && (error.type === "STALE_DATA" || /expected .*(head|branch)/i.test(error.message))) continue;
-      if (error.type === "FORBIDDEN" || /not accessible by integration/i.test(error.message)) throw new Error('The workflow cannot write to the repository. Add "permissions: contents: write" to the job.');
+      // Someone pushed in the meantime: look again and retry. Not all at the same time, if there are several runs.
+      if (attempt < 6 && moved(error)) { await wait(attempt * (0.5 + Math.random())); continue; }
+      if (/not accessible by integration/i.test(error.message)) throw new Error('The workflow cannot write to the repository. Add "permissions: contents: write" to the job.');
       throw new Error(`The cards could not be saved. ${error.message}`);
     }
   }
