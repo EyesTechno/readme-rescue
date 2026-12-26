@@ -92,11 +92,12 @@ function answerApi(path, accept, repository) {
   };
 }
 
-async function answerImage(url) {
+async function answerImage(url, page) {
   const address = Buffer.from(url.pathname.slice(1), "hex").toString();
   const isLate = address.startsWith(SILENT) || (address.startsWith(ASLEEP) && !url.search);
   if (isLate) {
-    await new Promise((done) => setTimeout(done, PROXY_WAIT + 200));
+    // Only the clock of the page moves, so the test does not depend on how fast the computer is.
+    await page.clock.fastForward(PROXY_WAIT);
     return { status: 504, contentType: "text/plain", body: "Error Fetching Resource" };
   }
   if (address === STREAK || address.startsWith(ASLEEP)) return { contentType: "image/svg+xml", body: PICTURE };
@@ -115,7 +116,7 @@ export async function fakeGitHub(page) {
     return route.fulfill(answerApi(pathOf(request), request.headers().accept, repository));
   });
   await page.route(PROXY + "**", async (route) => {
-    const answer = await answerImage(new URL(route.request().url()));
+    const answer = await answerImage(new URL(route.request().url()), page);
     await route.fulfill(answer);
   });
   return repository;
