@@ -41,7 +41,8 @@ function added(before, after) {
 
 // Looks for the new pictures, so nobody changes the README before they are there.
 function waiting(profile, list, open) {
-  const names = list.map((line) => line.slice(FOLDER.length + 1, line.indexOf(":")));
+  // A workflow changed by hand can have its pictures in other folders.
+  const files = list.map((line) => line.slice(0, line.indexOf(":"))), cut = (file) => [file.slice(0, Math.max(0, file.lastIndexOf("/"))), file.slice(file.lastIndexOf("/") + 1)];
   const answer = el("p", { className: "answer", role: "status" }), look = el("button", { type: "button", textContent: t.look });
   let busy = false, opened = false, ready = false, last = 0;
   async function ask() {
@@ -50,9 +51,10 @@ function waiting(profile, list, open) {
     last = Date.now();
     answer.textContent = t.looking;
     try {
-      const there = await pictures(profile), missing = names.filter((name) => !there.has(name));
+      const folders = new Map(await Promise.all([...new Set(files.map((file) => cut(file)[0]))].map(async (folder) => [folder, await pictures(profile, folder)])));
+      const missing = files.map(cut).filter(([folder, name]) => !folders.get(folder).has(name)).map(([, name]) => name);
       ready = !missing.length;
-      answer.textContent = ready ? t.ready : missing.length < names.length ? t.missingSome(missing.join(", ")) : t.notYet;
+      answer.textContent = ready ? t.ready : missing.length < files.length ? t.missingSome(missing.join(", ")) : t.notYet;
     } catch (error) { answer.textContent = error.message; }
     answer.classList.toggle("works", ready);
     busy = false;

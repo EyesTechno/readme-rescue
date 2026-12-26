@@ -52,7 +52,7 @@ export const isUser = (user) => api(`users/${encodeURIComponent(user)}`, "applic
 const read = ({ owner, repository, branch }, path, accept) => api(`repos/${owner}/${repository}/contents/${path}?ref=${encodeURIComponent(branch)}`, accept, true).catch((error) => { if (error.missing) return null; throw error; });
 
 // The names of the pictures that the action has already saved.
-export const pictures = async (profile) => new Set(JSON.parse(await read(profile, FOLDER, "application/vnd.github+json") ?? "[]").map((file) => file.name));
+export const pictures = async (profile, folder = FOLDER) => new Set(JSON.parse(await read(profile, folder, "application/vnd.github+json") ?? "[]").map((file) => file.name));
 export const savedWorkflow = (profile) => read(profile, PATH, "application/vnd.github.raw+json");
 
 const tries = (address) => new Promise((done) => {

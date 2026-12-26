@@ -46,7 +46,7 @@ export function readWorkflow(text) {
   for (let i = start + 1; i < lines.length && (!lines[i].trim() || depth(lines[i]) > depth(lines[start])); i++) if (lines[i].trim()) last = i;
   if (last === start) return null;
   for (const line of lines.slice(start + 1, last + 1)) {
-    const [, file, recipe] = /^(\S+\.svg)\s*:\s*(\S+)$/.exec(line.trim()) || [];
+    const [, file, recipe] = /^([^\s#]\S*\.svg)\s*:\s*(\S+)$/.exec(line.trim()) || [];
     if (file) known.set(recipe, file);
   }
   return { known, last, indent: " ".repeat(depth(lines[start + 1])) };
