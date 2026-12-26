@@ -32,3 +32,17 @@ test("honours the title, the grid, the area and the size", () => {
 test("the title takes the colour of the texts, as in the original", () => {
   assert.match(draw(card, { bg_color: "000000", color: "ff8800" }), /\.title\{fill:#ff8800\}/);
 });
+test("has bigger texts and fewer dates where the picture is small", () => {
+  const svg = draw(card), dates = (name) => svg.match(new RegExp(`class="text axis ${name}"`, "g")).length;
+  assert.match(svg, /@media\(max-width:600px\)\{\.axis\{font-size:30px\}/);
+  assert.deepEqual([dates("many"), dates("few")], [16, 6]);
+});
+test("a low graph leaves out the numbers that would touch", () => {
+  const change = data();
+  change.user.days.at(-3).count = 1240;
+  const numbers = (height, name) => [...draw(card, { height }, change).matchAll(new RegExp(`axis side ${name}"[^>]*>([^<]*)<`, "g"))].map((match) => match[1]);
+  assert.deepEqual(numbers("420", "many"), ["0", "500", "1k", "1.5k"]);
+  assert.deepEqual(numbers("420", "few"), ["0", "500", "1k", "1.5k"]);
+  assert.deepEqual(numbers("200", "many"), ["0", "1k"]);
+  assert.deepEqual(numbers("200", "few"), ["0", "1.5k"]);
+});

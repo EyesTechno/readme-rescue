@@ -27,3 +27,5 @@ The ranks go from C to SSS and need [the same as in github-profile-trophy](../..
 | `no-bg`, `no-frame` | `true` or `false` |
 | `title` | Only these, like `Stars,Followers`. With a dash, all but these: `-Stars` |
 | `rank` | Only these ranks, like `S,AAA`. With a dash, all but these: `-C` |
+
+On a phone, 8 in a row are very small. `column=4` makes them twice as big there.
