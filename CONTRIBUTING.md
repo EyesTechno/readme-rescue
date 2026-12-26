@@ -73,6 +73,6 @@ Copy `src/languages/es.js`, translate it, and add it to `src/words.js`. A test s
 
 ## Release a version
 
-1. Merge everything and wait for the tests.
-2. Create the tag on that commit.
+1. Put the version in `package.json`, `package-lock.json`, `manifest.json` and `server.json`, also in its address. `npm test` fails if one is different. Write what is new in `.github/release-notes/v<version>.md`: without that file, the release lists the pull requests.
+2. Merge everything, wait for the tests, and push the tag `v<version>` on that commit. The `Release` workflow tries the bundle of the MCP server on each system, creates the release and publishes it to the [MCP Registry](https://registry.modelcontextprotocol.io). A published version cannot be changed or published again: to fix something, release another one.
 3. Put the commit and the version in `src/release.js`, so new workflows use it, and run `node pin.js`. The published page and the MCP server have the cards of that version, so what is new in `cards/`, `src/` and `themes/` shows there after this step. To see it as published, run `node build.js --released`.
