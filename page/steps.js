@@ -2,7 +2,7 @@
 import { download, el } from "./dom.js";
 import { t } from "./i18n.js";
 import { pictures } from "./profile.js";
-import { FOLDER, ownPictures, rewrite } from "../src/rewrite.js";
+import { FOLDER, move, ownPictures, rewrite } from "../src/rewrite.js";
 import { PATH, addCards, readWorkflow, workflow } from "../src/workflow.js";
 
 const link = (text, href, main) => el("a", { className: "button" + (main ? " main" : ""), href, target: "_blank", rel: "noopener", textContent: text });
@@ -23,8 +23,8 @@ const row = (said, ...buttons) => [el("div", { className: "buttons" }, ...button
 const code = (text, name) => el("pre", { tabIndex: 0, role: "region", ariaLabel: name, textContent: text });
 
 const mark = (tag, words, line) => el(tag, {}, el("span", { className: "hidden", textContent: words }), line.trim());
-function difference(lines) {
-  const box = el("pre", { className: "diff", tabIndex: 0, role: "region", ariaLabel: t.changes });
+function difference(lines, name) {
+  const box = el("pre", { className: "diff", tabIndex: 0, role: "region", ariaLabel: `${t.changes}: ${name}` });
   box.append(...lines);
   return box;
 }
@@ -79,7 +79,17 @@ function first(list, owner, now, known, links) {
   const file = known ? addCards(now, list) : list.join("\n");
   if (file === now) return [[title, say(t.nothingNew)]];
   const { button, said } = copying(file, known ? t.workflow : t.lines, links.workflow);
-  return [[title, say(known ? t.addText : t.byHand), place, ...(known ? [difference(added(now, file)), whole(file)] : [code(file, t.lines)]), ...row(said, button)], button];
+  return [[title, say(known ? t.addText : t.byHand), place, ...(known ? [difference(added(now, file), t.workflow), whole(file)] : [code(file, t.lines)]), ...row(said, button)], button];
+}
+
+// For who wants the original design, or no workflow.
+function quick({ readme }, broken, href) {
+  const { readme: result, cards } = move(readme, broken);
+  if (!cards.length) return null;
+  const { button, said } = copying(result, t.quickReadme, href);
+  return el("details", {}, el("summary", { textContent: t.quick }), el("div", { className: "step" },
+    el("p", { textContent: t.quickText }), cards.length < broken.length ? el("p", { textContent: t.quickLeft(broken.length - cards.length) }) : null,
+    difference(changed(readme, result), t.quickReadme), el("details", {}, el("summary", { textContent: t.whole }), code(result, t.quickReadme)), ...row(said, button)));
 }
 
 // "now" is the text of the workflow in the repository, or null.
@@ -89,15 +99,16 @@ export function steps(profile, broken, now) {
   const result = rewrite(readme, broken, { path, taken, known: known ?? undefined });
   const [one, open] = first(result.list, owner, now, known, { create: `${home}/new/${place}`, workflow: `${home}/edit/${place}/${PATH}` });
   const { look, answer } = waiting(profile, result.list, open);
-  const { button, said } = copying(result.readme, t.newReadme, `${home}/edit/${place}/${encodeURI(path)}`);
+  const edit = `${home}/edit/${place}/${encodeURI(path)}`, { button, said } = copying(result.readme, t.newReadme, edit);
   return el("section", {},
     el("h2", { id: "repair", tabIndex: -1, textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }),
     el("div", { className: "step" }, ...one),
     el("div", { className: "step" }, el("h3", { textContent: t.two }), el("p", { textContent: t.twoText }), answer,
       el("div", { className: "buttons" }, look, runs(profile))),
-    el("div", { className: "step" }, el("h3", { textContent: t.three }), el("p", { textContent: t.threeText }), difference(changed(readme, result.readme)),
+    el("div", { className: "step" }, el("h3", { textContent: t.three }), el("p", { textContent: t.threeText }), difference(changed(readme, result.readme), t.newReadme),
       el("details", {}, el("summary", { textContent: t.whole }), code(result.readme, t.newReadme)),
-      ...row(said, button, el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) }))));
+      ...row(said, button, el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) }))),
+    quick(profile, broken, edit));
 }
 
 const runs = ({ owner, repository }) => link(t.runs, `https://github.com/${owner}/${repository}/actions/workflows/${PATH.split("/").at(-1)}`);

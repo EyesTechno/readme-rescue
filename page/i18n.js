@@ -27,6 +27,10 @@ const en = {
   two: "2. Wait for the pictures", twoText: "It takes a minute or two. Do not change the README before: it would have no pictures to show.", runs: "See the runs",
   look: "Are they ready?", looking: "Looking for the pictures…", ready: "The pictures are ready. Go to step 3.", notYet: "Not yet. Try again in a minute. If they do not come, the run says what went wrong.", missingSome: (names) => `Some are still missing: ${names}. If they do not come, the run says what went wrong.`,
   three: "3. Change the README", threeText: "Only the addresses of the broken cards change. The button copies the new README and opens yours: select everything there, paste and press \"Commit changes\".", copyEdit: "Copy and open GitHub",
+  quick: "Quicker, with the original design: change only the address",
+  quickText: "These cards also work on other servers, with the same options. You change the README and that is all: no workflow. But they are still someone else's servers, and if they stop, your cards break again. The button copies the new README and opens yours: select everything there, paste and press \"Commit changes\".",
+  quickReadme: "New README, only with other addresses",
+  quickLeft: (n) => (n === 1 ? "1 broken card has no other server, so it stays broken this way." : `${n} broken cards have no other server, so they stay broken this way.`),
   copy: "Copy", copied: "Copied", blocked: "This browser did not let the page copy. Open the whole text above, select it and copy it.", download: "Download", whole: "See the whole README", changes: "What changes", workflow: "Workflow file", newReadme: "New README", removed: "Before: ", added: "After: ",
   foot: "The page only reads public data from GitHub. There is no tracking. Not affiliated with GitHub or with the projects whose cards it replaces.",
 };
@@ -59,6 +63,10 @@ const es = {
   two: "2. Espera a las imágenes", twoText: "Tarda uno o dos minutos. No cambies el README antes: no tendría imágenes que mostrar.", runs: "Ver las ejecuciones",
   look: "¿Ya están?", looking: "Buscando las imágenes…", ready: "Las imágenes ya están. Sigue con el paso 3.", notYet: "Todavía no. Prueba otra vez en un minuto. Si no llegan, la ejecución dice qué ha fallado.", missingSome: (names) => `Todavía faltan algunas: ${names}. Si no llegan, la ejecución dice qué ha fallado.`,
   three: "3. Cambia el README", threeText: "Solo cambian las direcciones de las tarjetas rotas. El botón copia el README nuevo y abre el tuyo: selecciónalo todo, pega y pulsa \"Commit changes\".", copyEdit: "Copiar y abrir GitHub",
+  quick: "Más rápido y con el diseño original: cambiar solo la dirección",
+  quickText: "Estas tarjetas también funcionan en otros servidores, con las mismas opciones. Cambias el README y ya está: sin workflow. Pero siguen siendo servidores de otras personas, y si paran, tus tarjetas se romperán otra vez. El botón copia el README nuevo y abre el tuyo: selecciónalo todo, pega y pulsa \"Commit changes\".",
+  quickReadme: "README nuevo, solo con otras direcciones",
+  quickLeft: (n) => (n === 1 ? "1 tarjeta rota no tiene otro servidor, así que de este modo sigue rota." : `${n} tarjetas rotas no tienen otro servidor, así que de este modo siguen rotas.`),
   copy: "Copiar", copied: "Copiado", blocked: "El navegador no dejó copiar. Abre el texto entero de arriba, selecciónalo y cópialo.", download: "Descargar", whole: "Ver el README entero", changes: "Qué cambia", workflow: "Archivo del workflow", newReadme: "README nuevo", removed: "Antes: ", added: "Después: ",
   foot: "La página solo lee datos públicos de GitHub. No hay rastreo. Sin relación con GitHub ni con los proyectos cuyas tarjetas sustituye.",
 };

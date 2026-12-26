@@ -77,7 +77,7 @@ Each line is a file and its card, with the options after `?`. If you write anoth
 
 ## Other ways
 
-- To keep the original design, use the new address of each project, if it has one: [github-stats-extended](https://github.com/stats-organization/github-stats-extended) and the [activity graph](https://github.com/Ashutosh00710/github-readme-activity-graph). It is quicker, but it is still someone else's server.
+- To keep the original design, change only the server of each card. The page does it too, below the steps, with the ones in [live.js](src/live.js). It is quicker and needs no workflow, but they are still someone else's servers.
 - [github-readme-stats-action](https://github.com/stats-organization/github-readme-stats-action) draws the original stats, languages and pins in your repository.
 
 ## Contributing
