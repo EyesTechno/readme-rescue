@@ -1,6 +1,6 @@
 {
   "name": "readme-rescue",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Brings back the broken cards on a GitHub profile README",
   "license": "MIT",
   "private": true,
@@ -12,15 +12,22 @@
   "engines": {
     "node": ">=22"
   },
+  "bin": {
+    "readme-rescue": "bin/readme-rescue.js"
+  },
   "scripts": {
-    "build": "node build.js",
     "share": "node e2e/share.js",
     "start": "node e2e/server.js",
     "test": "node --test \"test/**/*.test.js\"",
     "test:page": "playwright test"
   },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "^4.2.0"
+  },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@modelcontextprotocol/client": "2.6.0",
     "@playwright/test": "^1.66.1"
   }
 }

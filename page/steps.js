@@ -2,8 +2,9 @@
 import { download, el } from "./dom.js";
 import { t } from "./i18n.js";
 import { pictures } from "./profile.js";
-import { FOLDER, move, ownPictures, rewrite } from "../src/rewrite.js";
-import { PATH, addCards, readWorkflow, workflow } from "../src/workflow.js";
+import { changedLines, plan } from "../src/rescue.js";
+import { move, ownPictures } from "../src/rewrite.js";
+import { PATH } from "../src/workflow.js";
 
 const link = (text, href, main) => el("a", { className: "button" + (main ? " main" : ""), href, target: "_blank", rel: "noopener", textContent: text });
 const save = (text) => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard")));
@@ -28,11 +29,7 @@ function difference(lines, name) {
   box.append(...lines);
   return box;
 }
-// Only the lines of the README that are different. One that is taken out has nothing after.
-const changed = (changes) => changes.flatMap(({ before, after }) => {
-  const [old, now] = [before, after].map((text) => text.split("\n").filter((line) => line.trim()));
-  return [...old.filter((line) => !now.includes(line)).map((line) => mark("del", t.removed, line)), ...now.filter((line) => !old.includes(line)).map((line) => mark("ins", t.added, line))];
-});
+const changed = (changes) => changedLines(changes).map(({ removed, added }) => (added === undefined ? mark("del", t.removed, removed) : mark("ins", t.added, added)));
 // The lines that only one of the two workflows has.
 function added(before, after) {
   const [old, now] = [before.split("\n"), after.split("\n")], only = (lines, others) => lines.filter((line) => !others.includes(line));
@@ -71,16 +68,15 @@ function waiting(profile, list, open) {
 }
 
 // The workflow can be new, one that this page wrote before, or one that somebody changed by hand.
-function first(list, owner, now, known, links) {
+function first({ action, file }, now, links) {
   const say = (text) => el("p", { textContent: text }), title = el("h3", { textContent: t.one }), place = el("code", { textContent: PATH });
   const whole = (file) => el("details", {}, el("summary", { textContent: t.wholeWorkflow }), code(file, t.workflow));
-  if (now === null) {
-    const file = workflow(list, owner), { button, said } = copying(file, t.workflow), open = link(t.create, `${links.create}?filename=${encodeURIComponent(PATH)}&value=${encodeURIComponent(file)}`, true);
+  if (action === "create") {
+    const { button, said } = copying(file, t.workflow), open = link(t.create, `${links.create}?filename=${encodeURIComponent(PATH)}&value=${encodeURIComponent(file)}`, true);
     return [[title, say(t.oneText), place, whole(file), ...row(said, open, button)], open];
   }
-  const file = known ? addCards(now, list) : list.join("\n");
-  if (file === now) return [[title, say(t.nothingNew)]];
-  const { button, said } = copying(file, known ? t.workflow : t.lines, links.workflow);
+  if (action === "none") return [[title, say(t.nothingNew)]];
+  const known = action === "update", { button, said } = copying(file, known ? t.workflow : t.lines, links.workflow);
   return [[title, say(known ? t.addText : t.byHand), place, ...(known ? [difference(added(now, file), t.workflow), whole(file)] : [code(file, t.lines)]), ...row(said, button)], button];
 }
 
@@ -96,16 +92,15 @@ function quick({ readme }, broken, remove, href) {
 
 // "now" is the text of the workflow in the repository, or null. "remove" has the pieces of the README to take out.
 export function steps(profile, broken, now, remove) {
-  const { readme, path, owner, repository, branch } = profile, home = `https://github.com/${owner}/${repository}`, place = branch.split("/").map(encodeURIComponent).join("/");
-  const known = now === null ? null : readWorkflow(now)?.known, taken = ownPictures(readme).map((name) => `${FOLDER}/${name}`);
-  const result = rewrite(readme, broken, { path, taken, known: known ?? undefined, remove });
+  const { path, owner, repository, branch } = profile, home = `https://github.com/${owner}/${repository}`, place = branch.split("/").map(encodeURIComponent).join("/");
+  const result = plan(profile, broken, now, remove);
   const edit = `${home}/edit/${place}/${encodeURI(path)}`, { button, said } = copying(result.readme, t.newReadme, edit);
   const section = (...kids) => el("section", {}, el("h2", { id: "repair", tabIndex: -1, textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }), ...kids);
   const last = (title, text) => el("div", { className: "step" }, el("h3", { textContent: title }), el("p", { textContent: text }), difference(changed(result.changes), t.newReadme),
     el("details", {}, el("summary", { textContent: t.whole }), code(result.readme, t.newReadme)),
     ...row(said, button, el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) })));
   if (!broken.length) return section(last(t.change, t.removeText));
-  const [one, open] = first(result.list, owner, now, known, { create: `${home}/new/${place}`, workflow: `${home}/edit/${place}/${PATH}` });
+  const [one, open] = first(result, now, { create: `${home}/new/${place}`, workflow: `${home}/edit/${place}/${PATH}` });
   const { look, answer } = waiting(profile, result.list, open);
   return section(
     el("div", { className: "step" }, ...one),
