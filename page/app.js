@@ -1,8 +1,8 @@
 import { $, el, say } from "./dom.js";
 import { NAMES, lang, setLang, t } from "./i18n.js";
 import { cards, services } from "./list.js";
-import { check, loadProfile, same } from "./profile.js";
-import { steps } from "./steps.js";
+import { check, loadProfile, same, savedWorkflow } from "./profile.js";
+import { own, steps } from "./steps.js";
 import { today } from "../src/days.js";
 import { example } from "../src/example.js";
 import { findCards } from "../src/rewrite.js";
@@ -55,12 +55,16 @@ async function rescue(user) {
     const broken = found.filter((one) => one.state === "broken"), known = new Set(found.map((one) => same(one.url)));
     const others = [...states].filter(([address, state]) => state === "broken" && !known.has(address)).map(([address]) => address);
 
-    say(!found.length ? t.none(owner) : broken.length ? t.found(owner, broken.length, found.length) : found.every((one) => one.state === "works") ? t.fine(owner, found.length) : t.found(owner, 0, found.length));
+    const [before, saved] = await Promise.all([own(profile), broken.length ? savedWorkflow(profile) : null]);
+    if (mine !== turn) return;
+
+    say(!found.length ? (before ? (before.ok ? t.repaired(owner) : t.unfinished(owner)) : t.none(owner)) : broken.length ? t.found(owner, broken.length, found.length) : found.every((one) => one.state === "works") ? t.fine(owner, found.length) : t.found(owner, 0, found.length));
     const order = { broken: 0, unsure: 1, works: 2 };
     $("result").append(...[
       found.length ? el("ul", { className: "cards" }, ...[...found].sort((a, b) => order[a.state] - order[b.state]).map((one) => cardItem(one, owner))) : null,
+      before?.box,
       others.length ? el("details", {}, el("summary", { textContent: t.others(others.length) }), el("ul", {}, ...others.map((address) => el("li", { textContent: address })))) : null,
-      broken.length ? steps(profile, broken) : null,
+      broken.length ? steps(profile, broken, saved) : null,
     ].filter(Boolean));
     $("status").focus({ preventScroll: true });
   } catch (error) {

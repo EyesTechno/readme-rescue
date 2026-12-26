@@ -1,6 +1,7 @@
 // Reads the README of a profile, and asks GitHub which of its images people can see now.
 import { t, lang } from "./i18n.js";
 import { FOLDER } from "../src/rewrite.js";
+import { PATH } from "../src/workflow.js";
 
 // Answers are kept for 5 minutes in this tab, to save requests from GitHub's limit.
 async function api(path, accept, fresh = false) {
@@ -41,16 +42,12 @@ export async function loadProfile(user) {
   return { readme, path: file.path, owner, repository, branch, images };
 }
 
+// A file or a folder of the profile repository as it is now, or null if it is not there.
+const read = ({ owner, repository, branch }, path, accept) => api(`repos/${owner}/${repository}/contents/${path}?ref=${encodeURIComponent(branch)}`, accept, true).catch((error) => { if (error.missing) return null; throw error; });
+
 // The names of the pictures that the action has already saved.
-export async function pictures({ owner, repository, branch }) {
-  try {
-    const files = JSON.parse(await api(`repos/${owner}/${repository}/contents/${FOLDER}?ref=${encodeURIComponent(branch)}`, "application/vnd.github+json", true));
-    return new Set(files.map((file) => file.name));
-  } catch (error) {
-    if (error.missing) return new Set();
-    throw error;
-  }
-}
+export const pictures = async (profile) => new Set(JSON.parse(await read(profile, FOLDER, "application/vnd.github+json") ?? "[]").map((file) => file.name));
+export const savedWorkflow = (profile) => read(profile, PATH, "application/vnd.github.raw+json");
 
 const tries = (address) => new Promise((done) => {
   const image = new Image(), timer = setTimeout(() => finish("unsure"), 15000);
