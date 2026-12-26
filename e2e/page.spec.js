@@ -1,29 +1,33 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
+import { workflow } from "../src/workflow.js";
 
 // GitHub is faked, so the tests never touch the network or its request limit.
 const S = "https://github-readme-stats.vercel.app/api", STREAK = "https://streak-stats.demolab.com/?user=octocat";
 const README = `# Hi 👋\r\n\r\n![Stats](${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github)\r\n<img src="${S}/top-langs/?username=hubot&amp;layout=spiral">\r\n![Streak](${STREAK})\r\n![Badge](https://example.com/badge.svg)\r\n<!-- ![](${S}?username=octocat) -->\r\n`;
+const OLD = workflow(["profile-cards/stats.svg: stats?show_icons=true&theme=dark"], "octocat");
 const camo = (address) => "https://camo.githubusercontent.com/" + Buffer.from(address).toString("hex");
 const image = (address) => `<img src="${camo(address)}" data-canonical-src="${address.replaceAll("&", "&amp;")}">`;
 const PROFILES = {
   octocat: { readme: README, images: [`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, `${S}/top-langs/?username=hubot&layout=spiral`, STREAK, "https://example.com/badge.svg"] },
   fine: { readme: `![](${STREAK})`, images: [STREAK] },
+  repaired: { readme: "![](profile-cards/stats.svg)", images: [] },
   plain: { readme: "Hi", images: [] },
 };
 const WORKS = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
 
-let saved; // the pictures that the action has saved
+let saved, written; // the pictures that the action has saved, and the workflow
 
 test.beforeEach(async ({ page }) => {
-  saved = null;
+  saved = written = null;
   await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
   await page.route("https://api.github.com/**", (route) => {
     const path = new URL(route.request().url()).pathname, user = path.split("/")[2], profile = PROFILES[user];
     if (user === "busy") return route.fulfill({ status: 403, json: {}, headers: { "access-control-allow-origin": "*" } });
     if (!profile) return route.fulfill({ status: 404, json: {} });
     if (path.endsWith("/contents/profile-cards")) return saved ? route.fulfill({ json: saved.map((name) => ({ name })) }) : route.fulfill({ status: 404, json: {} });
+    if (path.endsWith("/profile-cards.yml")) return written ? route.fulfill({ contentType: "text/plain", body: written }) : route.fulfill({ status: 404, json: {} });
     if (route.request().headers().accept.includes("html")) return route.fulfill({ contentType: "text/html", body: profile.images.map(image).join("") });
     return route.fulfill({ json: { path: "README.md", html_url: `https://github.com/${user}/${user}/blob/main/README.md`, content: Buffer.from(profile.readme).toString("base64").replace(/.{60}/g, "$&\n") } });
   });
@@ -103,6 +107,39 @@ test("looks for the pictures when the person comes back from GitHub", async ({ p
   await create.click();
   await back();
   await expect(page.getByText("The pictures are ready.")).toBeVisible();
+});
+
+test("adds the new cards to the workflow that is already there", async ({ page }) => {
+  written = OLD;
+  await page.goto("/?user=octocat");
+  const changes = page.getByRole("region", { name: "What changes" });
+  await expect(changes.first().locator("ins")).toHaveText("After: profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral");
+  await expect(changes.first().locator("del")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Edit it on GitHub" }).first()).toHaveAttribute("href", "https://github.com/octocat/octocat/edit/main/.github/workflows/profile-cards.yml");
+});
+
+test("goes on where the person left it", async ({ page }) => {
+  written = OLD.trimEnd() + "\n            profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral\n";
+  saved = ["stats.svg", "top-langs.svg"];
+  await page.goto("/?user=octocat");
+  await expect(page.getByText("already has these cards")).toBeVisible();
+  await expect(page.getByText("The pictures are ready.")).toBeVisible();
+});
+
+test("does not change a workflow that it does not understand", async ({ page }) => {
+  written = "on: push";
+  await page.goto("/?user=octocat");
+  await expect(page.getByRole("region", { name: "New lines" })).toHaveText("profile-cards/stats.svg: stats?show_icons=true&theme=dark\nprofile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral");
+});
+
+test("knows a profile that is already repaired", async ({ page }) => {
+  await page.goto("/?user=repaired");
+  await expect(status(page)).toContainText("some pictures are not there");
+  await expect(page.getByText("has not saved them: stats.svg")).toBeVisible();
+  saved = ["stats.svg"];
+  await page.reload();
+  await expect(status(page)).toContainText("All good");
 });
 
 for (const [user, text] of [["fine", "All good: the only known card on fine's profile can be seen."], ["plain", "plain has no cards that this page knows"], ["nobody", "There is no profile README"], ["busy", "GitHub's request limit was reached"], ["not a user", "Type a valid GitHub username."]]) {

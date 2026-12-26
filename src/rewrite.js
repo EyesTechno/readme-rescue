@@ -1,5 +1,5 @@
 // Finds the known cards in a README and puts the address of a new image in the place of the broken ones.
-import { findImages } from "./images.js";
+import { findImages, hideCode } from "./images.js";
 
 export const FOLDER = "profile-cards";
 
@@ -29,9 +29,12 @@ export function findCards(readme, { services, cards, owner }) {
   });
 }
 
-// Replaces those cards and nothing else. The same card used twice is one file.
-export function rewrite(readme, found, { path = "README.md", taken = [] } = {}) {
-  const files = new Map(), used = new Set(taken), up = "../".repeat(path.split("/").length - 1);
+// The pictures from here that a README already shows.
+export const ownPictures = (readme) => [...new Set(Array.from(hideCode(readme).matchAll(new RegExp(`${FOLDER}/([\\w.-]+\\.svg)`, "g")), (match) => match[1]))];
+
+// Replaces those cards and nothing else. The same card used twice is one file. "known" has the cards of a workflow written before, with their files.
+export function rewrite(readme, found, { path = "README.md", taken = [], known = new Map() } = {}) {
+  const files = new Map(known), used = new Set([...taken, ...known.values()]), list = new Set(), up = "../".repeat(path.split("/").length - 1);
   let result = "", from = 0;
   const cards = found.map((one) => {
     const recipe = one.card.id + (one.query && "?" + one.query);
@@ -42,9 +45,10 @@ export function rewrite(readme, found, { path = "README.md", taken = [] } = {}) 
       files.set(recipe, file);
     }
     const file = files.get(recipe);
+    list.add(`${file}: ${recipe}`);
     result += readme.slice(from, one.start) + up + file;
     from = one.end;
     return { ...one, file };
   });
-  return { readme: result + readme.slice(from), cards, list: [...files].map(([recipe, file]) => `${file}: ${recipe}`) };
+  return { readme: result + readme.slice(from), cards, list: [...list] };
 }

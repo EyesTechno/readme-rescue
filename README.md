@@ -13,6 +13,8 @@ Several services that draw cards for profiles have stopped, and their images are
 
 The pictures are yours, so there is no other server that can go away. There is no login and no personal token.
 
+If another card breaks later, check the profile again: the page reads the workflow you have and adds the new cards to it.
+
 ## Cards
 
 | Card | Replaces | What it counts |

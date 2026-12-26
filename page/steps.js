@@ -2,8 +2,8 @@
 import { download, el, say } from "./dom.js";
 import { t } from "./i18n.js";
 import { pictures } from "./profile.js";
-import { FOLDER, rewrite } from "../src/rewrite.js";
-import { PATH, workflow } from "../src/workflow.js";
+import { FOLDER, ownPictures, rewrite } from "../src/rewrite.js";
+import { PATH, addCards, readWorkflow, workflow } from "../src/workflow.js";
 
 function copyButton(text, name) {
   const button = el("button", { type: "button", textContent: t.copy, ariaLabel: `${t.copy}: ${name}` });
@@ -16,20 +16,28 @@ function copyButton(text, name) {
 const link = (text, href, main) => el("a", { className: "button" + (main ? " main" : ""), href, target: "_blank", rel: "noopener", textContent: text });
 const code = (text, name) => el("pre", { tabIndex: 0, role: "region", ariaLabel: name, textContent: text });
 
-// The lines of the README that are different. The new text has the same number of lines.
-function difference(before, after) {
-  const now = after.split("\n");
-  const lines = before.split("\n").flatMap((line, i) => (line === now[i] ? [] : [el("del", {}, el("span", { className: "hidden", textContent: t.removed }), line.trim()), el("ins", {}, el("span", { className: "hidden", textContent: t.added }), now[i].trim())]));
+const mark = (tag, words, line) => el(tag, {}, el("span", { className: "hidden", textContent: words }), line.trim());
+function difference(lines) {
   const box = el("pre", { className: "diff", tabIndex: 0, role: "region", ariaLabel: t.changes });
   box.append(...lines);
   return box;
 }
+// The lines of the README that are different. The new text has the same number of lines.
+function changed(before, after) {
+  const now = after.split("\n");
+  return before.split("\n").flatMap((line, i) => (line === now[i] ? [] : [mark("del", t.removed, line), mark("ins", t.added, now[i])]));
+}
+// The lines that only one of the two workflows has.
+function added(before, after) {
+  const [old, now] = [before.split("\n"), after.split("\n")], only = (lines, others) => lines.filter((line) => !others.includes(line));
+  return [...only(old, now).map((line) => mark("del", t.removed, line)), ...only(now, old).map((line) => mark("ins", t.added, line))];
+}
 
 // Looks for the new pictures, so nobody changes the README before they are there.
-function waiting(profile, list, create) {
+function waiting(profile, list, open) {
   const names = list.map((line) => line.slice(FOLDER.length + 1, line.indexOf(":")));
   const answer = el("p", { className: "answer", role: "status" }), look = el("button", { type: "button", textContent: t.look });
-  let busy = false, created = false, ready = false, last = 0;
+  let busy = false, opened = false, ready = false, last = 0;
   async function ask() {
     if (busy) return;
     busy = true;
@@ -44,27 +52,53 @@ function waiting(profile, list, create) {
     busy = false;
   }
   look.addEventListener("click", ask);
-  create.addEventListener("click", () => { created = true; });
+  open?.addEventListener("click", () => { opened = true; });
   // Coming back from GitHub asks by itself, but not every time: there are 60 requests per hour.
   document.addEventListener("visibilitychange", function back() {
     if (!look.isConnected) return document.removeEventListener("visibilitychange", back);
-    if (!document.hidden && created && !ready && Date.now() - last > 20000) ask();
+    if (!document.hidden && opened && !ready && Date.now() - last > 20000) ask();
   });
-  return { look, answer, create };
+  if (!open) ask();
+  return { look, answer };
 }
 
-export function steps(profile, broken) {
+// The workflow can be new, one that this page wrote before, or one that somebody changed by hand.
+function first(list, owner, now, known, links) {
+  const step = (kids, ...buttons) => [[el("h3", { textContent: t.one }), ...kids, buttons.length ? el("div", { className: "buttons" }, ...buttons) : null], buttons.at(-1)];
+  const place = () => el("code", { textContent: PATH }), say = (text) => el("p", { textContent: text });
+  if (now === null) {
+    const file = workflow(list, owner);
+    return step([say(t.oneText), place(), code(file, t.workflow)], copyButton(file, t.workflow), link(t.create, `${links.create}?filename=${encodeURIComponent(PATH)}&value=${encodeURIComponent(file)}`, true));
+  }
+  if (!known) return step([say(t.byHand), place(), code(list.join("\n"), t.lines)], copyButton(list.join("\n"), t.lines), link(t.edit, links.workflow, true));
+  const file = addCards(now, list);
+  if (file === now) return step([say(t.nothingNew)]);
+  return step([say(t.addText), place(), difference(added(now, file)), el("details", {}, el("summary", { textContent: t.wholeWorkflow }), code(file, t.workflow))], copyButton(file, t.workflow), link(t.edit, links.workflow, true));
+}
+
+// "now" is the text of the workflow in the repository, or null.
+export function steps(profile, broken, now) {
   const { readme, path, owner, repository, branch } = profile, home = `https://github.com/${owner}/${repository}`, place = branch.split("/").map(encodeURIComponent).join("/");
-  const taken = [...new Set(readme.match(new RegExp(`${FOLDER}/[\\w.-]+\\.svg`, "g")))];
-  const result = rewrite(readme, broken, { path, taken }), file = workflow(result.list, owner);
-  const { look, answer, create } = waiting(profile, result.list, link(t.create, `${home}/new/${place}?filename=${encodeURIComponent(PATH)}&value=${encodeURIComponent(file)}`, true));
+  const known = now === null ? null : readWorkflow(now)?.known, taken = ownPictures(readme).map((name) => `${FOLDER}/${name}`);
+  const result = rewrite(readme, broken, { path, taken, known: known ?? undefined });
+  const [one, open] = first(result.list, owner, now, known, { create: `${home}/new/${place}`, workflow: `${home}/edit/${place}/${PATH}` });
+  const { look, answer } = waiting(profile, result.list, open);
   return el("section", {},
-    el("h2", { textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }), taken.length ? el("p", { textContent: t.already }) : null,
-    el("div", { className: "step" }, el("h3", { textContent: t.one }), el("p", { textContent: t.oneText }), el("code", { textContent: PATH }), code(file, t.workflow),
-      el("div", { className: "buttons" }, copyButton(file, t.workflow), create)),
+    el("h2", { textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }),
+    el("div", { className: "step" }, ...one),
     el("div", { className: "step" }, el("h3", { textContent: t.two }), el("p", { textContent: t.twoText }), answer,
-      el("div", { className: "buttons" }, look, link(t.runs, `${home}/actions/workflows/profile-cards.yml`))),
-    el("div", { className: "step" }, el("h3", { textContent: t.three }), el("p", { textContent: t.threeText }), difference(readme, result.readme),
+      el("div", { className: "buttons" }, look, runs(profile))),
+    el("div", { className: "step" }, el("h3", { textContent: t.three }), el("p", { textContent: t.threeText }), difference(changed(readme, result.readme)),
       el("details", {}, el("summary", { textContent: t.whole }), code(result.readme, t.newReadme)),
       el("div", { className: "buttons" }, copyButton(result.readme, t.newReadme), el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) }), link(t.edit, `${home}/edit/${place}/${encodeURI(path)}`, true))));
+}
+
+const runs = ({ owner, repository }) => link(t.runs, `https://github.com/${owner}/${repository}/actions/workflows/${PATH.split("/").at(-1)}`);
+
+// The cards from here that the README already shows, and if their pictures are there.
+export async function own(profile) {
+  const names = ownPictures(profile.readme);
+  if (!names.length) return null;
+  const there = await pictures(profile), missing = names.filter((name) => !there.has(name));
+  return { ok: !missing.length, box: el("div", { className: "step" }, el("p", { textContent: missing.length ? t.ownMissing(missing.join(", ")) : t.own(names.length) }), missing.length ? el("div", { className: "buttons" }, runs(profile)) : null) };
 }

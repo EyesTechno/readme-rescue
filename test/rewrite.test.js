@@ -3,9 +3,9 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load } from "../src/load.js";
 import { findImages, hideCode } from "../src/images.js";
-import { findCards, rewrite } from "../src/rewrite.js";
+import { findCards, ownPictures, rewrite } from "../src/rewrite.js";
 import { readCardList } from "../src/card-list.js";
-import { workflow } from "../src/workflow.js";
+import { addCards, readWorkflow, workflow } from "../src/workflow.js";
 
 const cards = await load("cards"), services = await load("services"), S = "https://github-readme-stats.vercel.app/api?username=octocat";
 const urls = (text) => findImages(text).map((one) => one.url);
@@ -79,4 +79,30 @@ test("the workflow gives the action the same cards, whatever the options say", (
 test("the workflow in the README is the one the page writes", async () => {
   const readme = (await readFile(new URL("../README.md", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
   assert.ok(readme.includes("```yaml\n" + workflow(["profile-cards/stats.svg: stats?theme=dark&show_icons=true", "profile-cards/streak.svg: streak"], "octocat") + "```"));
+});
+
+test("a workflow written before gets only the cards it does not have", () => {
+  const before = workflow(["profile-cards/stats.svg: stats", "profile-cards/streak.svg: streak"], "octocat"), { known } = readWorkflow(before);
+  const text = `![](${S}) ![](${S}&theme=dark)`, result = rewrite(text, find(text), { known });
+  assert.equal(result.readme, "![](profile-cards/stats.svg) ![](profile-cards/stats-2.svg)");
+  assert.deepEqual(result.list, ["profile-cards/stats.svg: stats", "profile-cards/stats-2.svg: stats?theme=dark"]);
+  assert.equal(addCards(before, result.list), before + "            profile-cards/stats-2.svg: stats?theme=dark\n");
+  assert.equal(addCards(before, result.list.slice(0, 1)), before);
+});
+test("the rest of that workflow stays the same, and only an older action is changed", () => {
+  const now = workflow(["a/x.svg: stats"], "octocat"), action = /uses: (.*)/.exec(now)[1];
+  const mine = now.replace(/\n$/, "\n\n      - run: echo mine # keep\n").replace("cards: |\n", "cards: |\n            # my cards\n");
+  const line = "profile-cards/streak.svg: streak", expected = mine.replace("x.svg: stats\n", `x.svg: stats\n            ${line}\n`);
+  assert.equal(addCards(mine, [line]), expected);
+  assert.equal(addCards(mine.replaceAll("\n", "\r\n"), [line]), expected.replaceAll("\n", "\r\n"));
+  assert.equal(addCards(now.trimEnd(), [line]), `${now}            ${line}`);
+  assert.equal(addCards(mine.replace(action, "EyesTechno/readme-rescue@abc # v0.0.9"), [line]), expected);
+  for (const other of ["EyesTechno/readme-rescue@main", "EyesTechno/readme-rescue@abc # v99.0.0"]) assert.equal(addCards(mine.replace(action, other), [line]), expected.replace(action, other));
+});
+test("a workflow that is not clear is not changed", () => {
+  const now = workflow(["a/x.svg: stats"], "octocat");
+  for (const text of ["", "on: push", now + now, now.replace("cards: |", "cards: >"), now.replace("EyesTechno/readme-rescue", "a/b"), now.replace("cards: |", "username: hubot\n          cards: |")]) assert.equal(readWorkflow(text), null);
+});
+test("finds its own pictures in a README, not in comments", () => {
+  assert.deepEqual(ownPictures('![](profile-cards/a.svg) <img src="../profile-cards/b-2.svg"> ![](profile-cards/a.svg) <!-- profile-cards/c.svg -->'), ["a.svg", "b-2.svg"]);
 });
