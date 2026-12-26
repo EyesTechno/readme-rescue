@@ -11,6 +11,8 @@ import { asOwn, canBeOwn, findCards } from "../src/rewrite.js";
 
 let turn = 0;
 
+const shown = (one) => same(one.seen ?? one.url);
+
 function preview(card, options, login) {
   const now = new Date(), svg = card.render(example(login, today(now)), options, { now });
   return el("img", { src: "data:image/svg+xml," + encodeURIComponent(svg), alt: t.alt(card.name) });
@@ -52,7 +54,7 @@ async function rescue(user) {
     const profile = await loadProfile(user), { owner, readme, images } = profile;
     if (mine !== turn) return;
     // Only what GitHub really shows as an image counts.
-    const found = findCards(readme, { services, cards, owner }).filter((one) => one.card && images.has(same(one.url)));
+    const found = findCards(readme, { services, cards, owner }).filter((one) => one.card && images.has(shown(one)));
     const states = new Map(), list = [...images];
     let done = 0;
     say(t.loading(0, list.length));
@@ -64,8 +66,8 @@ async function rescue(user) {
       }
     }));
     if (mine !== turn) return;
-    for (const one of found) one.state = states.get(same(one.url));
-    const broken = found.filter((one) => one.state === "broken"), known = new Set(found.map((one) => same(one.url)));
+    for (const one of found) one.state = states.get(shown(one));
+    const broken = found.filter((one) => one.state === "broken"), known = new Set(found.map(shown));
     const others = [...states].filter(([address, state]) => state === "broken" && !known.has(address)).map(([address]) => address);
 
     const [before, saved] = await Promise.all([own(profile), broken.length ? savedWorkflow(profile) : null]);
@@ -80,7 +82,7 @@ async function rescue(user) {
     const all = findImages(readme);
     // Taking an image out is always a choice, because it can also be down only for a while.
     const other = (address) => {
-      const pieces = all.filter((one) => same(one.url) === address).map((one) => removal(readme, one));
+      const pieces = all.filter((one) => shown(one) === address).map((one) => removal(readme, one));
       return el("li", {}, address, pieces.length && pieces.every(Boolean) ? tick(t.remove, (yes) => { if (yes) out.set(address, pieces); else out.delete(address); update(); }, address) : null);
     };
     const order = { broken: 0, unsure: 1, works: 2 };

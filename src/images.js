@@ -43,7 +43,8 @@ function balanced(address) {
 
 export function findImages(readme) {
   const text = hideCode(readme), found = new Map();
-  const add = (start, raw, markdown = false) => { if (/^https?:\/\//i.test(raw)) found.set(start, { start, end: start + raw.length, url: entities(markdown ? raw.replace(/\\([!-/:-@[-`{-~])/g, "$1") : raw) }); };
+  // "seen" is the address that GitHub asks for.
+  const add = (start, raw, markdown = false, seen = raw) => { if (/^https?:\/\//i.test(raw)) found.set(start, { start, end: start + raw.length, url: entities(markdown ? raw.replace(/\\([!-/:-@[-`{-~])/g, "$1") : raw), ...(seen !== raw && { seen: entities(seen) }) }); };
 
   // ![alt](address)
   for (const match of text.matchAll(/\]\([ \t]*(?:\r?\n[ \t]*)?<?(?=https?:\/\/)/gi)) {
@@ -57,7 +58,8 @@ export function findImages(readme) {
       const quoted = /^["']/.test(match[2]), value = quoted ? match[2].slice(1, -1) : match[2];
       const start = tag.index + match.index + match[0].length - match[2].length + (quoted ? 1 : 0);
       if (match[1].toLowerCase() === "src") add(start + value.length - value.trimStart().length, value.trim());
-      else for (const part of value.matchAll(/\S+/g)) add(start + part.index, part[0].replace(/,$/, ""));
+      // In "srcset", GitHub cuts an address at its first comma, but it is only one for the browser.
+      else for (const part of value.matchAll(/\S+/g)) add(start + part.index, part[0].replace(/,$/, ""), false, part[0].split(",")[0]);
     }
   }
 
