@@ -23,6 +23,9 @@ for (const [name, before, after] of [
   ["twice in a line", `a\n![](${X}) ![](${X})\nb`, "a\nb"],
   ["with its line break", `# a\n![](${X})<br/>\n![](https://a.b/y)<br/>`, "# a\n![](https://a.b/y)<br/>"],
   ["the last line", `a\n![](${X})`, "a\n"],
+  ["with many spaces after it", `![](${X})     ![](https://a.b/y)`, "![](https://a.b/y)"],
+  ["below a text, with a tag after it", `a\n![](${X})\n<br>\n**b**`, "a\n<br>\n**b**"],
+  ["between tags", `<img src="${X}">\n<img src="https://a.b/y">\n`, `<img src="https://a.b/y">\n`],
   ["next to another", `![](${X}) ![](https://a.b/y)`, " ![](https://a.b/y)"],
 ]) test(`takes an image out: ${name}`, () => assert.equal(without(before), after));
 
@@ -30,6 +33,9 @@ for (const [name, text] of [
   ["in a picture", `<picture><source srcset="https://a.b/y"><img src="${X}"></picture>`], ["a source", `<picture><source srcset="${X}"><img src="https://a.b/y"></picture>`],
   ["by its name", `![a][b]\n\n[b]: ${X}`], ["a link by its name", `[![](${X})][b]\n\n[b]: https://c.d`],
   ["before a tag", `![](${X}) <b>a</b>`], ["over several lines with more in them", `a <img\nsrc="${X}"> b`], ["above a line that would make a title", `text\n![](${X})\n---`],
+  ["above a tag that would turn the Markdown below into text", `a\n\n![](${X})\n</br>\n![b](https://a.b/y)`], ["the same, with another image above", `![](https://a.b/z)\n![](${X})\n<br>\n**b**`],
+  ["above a line that would be code", `![](${X})\n    ![b](https://a.b/y)`], ["a tag that keeps the ones below in their <p>", `<p align="center">\n\n<img src="${X}">\n<a href="c"><img src="https://a.b/y"></a>\n</p>`],
+  ["with a closing tag that would be alone", `<img src="${X}"></a>\n**b**`], ["the only one in bold", `a **![](${X})** b`], ["in a list that would make a title", `text\n- ![](${X})\n- b`],
 ]) test(`leaves an image that it cannot take out safely: ${name}`, () => assert.equal(without(text), null));
 
 test("edits in the same line go together, and the changes say which lines", () => {
