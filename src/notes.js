@@ -1,11 +1,13 @@
 // What is said of a card that was found, on the page and by the MCP server.
-import { sameUser } from "./rewrite.js";
+import { canBeOwn } from "./rewrite.js";
 
 // What a person has to know about the new card. "t" has the texts.
-export function cardNotes({ gone, service, card, user, options, ignored }, owner, t) {
+export function cardNotes(found, owner, t) {
+  const { gone, card, user, options, ignored } = found;
   const notes = [];
   if (gone) notes.push(t.gone(gone, owner));
-  else if (!service.site && !sameUser(user, owner)) notes.push(t.other(user));
+  // A repository of somebody else is there on purpose, but numbers of somebody else can be left from a template.
+  else if (canBeOwn(found, owner)) notes.push(t.other(user));
   if (ignored.length) notes.push(t.ignored(ignored.join(", ")));
   const { layout } = options;
   if (card.layouts && layout && !card.layouts.includes(layout)) notes.push(t.layout(layout));
