@@ -177,7 +177,9 @@ export default {
     if (titled) body.unshift(titleLine(title, wide));
     if (hasRing) body.push(...drawRing(wide - 72, height / 2 + (titled ? 10 : 0), { percent, level, top }, t));
 
-    const said = rows.map(({ label, value }) => `${label}: ${typeof value === "string" ? t.point(value) : t.full(value)}`);
+    const said = rows.map(
+      ({ label, value }) => `${label}: ${typeof value === "string" ? t.point(value) : t.full(value)}`,
+    );
     if (hasRing) said.push(t("Rank: {rank}", { rank: isPercentile ? `top ${top}` : level }));
     return frame({
       width: wide,

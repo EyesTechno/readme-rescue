@@ -105,10 +105,7 @@ async function rescue(user) {
     const progress = (done, all) => say(t.loading(done, all));
     const seen = await examine(profile, { services, cards, check, isUser, progress, stopped: isOld });
     if (!seen) return;
-    const [own, saved] = await Promise.all([
-      ownCards(profile),
-      seen.broken.length ? savedWorkflow(profile) : null,
-    ]);
+    const [own, saved] = await Promise.all([ownCards(profile), seen.broken.length ? savedWorkflow(profile) : null]);
     if (isOld()) return;
     say(summaryOf(seen, own, profile.owner));
     showResult(profile, seen, own, saved);

@@ -40,8 +40,7 @@ export const code = (text, name) => el("pre", { ...region(name), textContent: te
 // The lines that change, as { removed } or { added }.
 export function difference(lines, name) {
   // Colours are not enough: the words are for people who cannot see them.
-  const draw = (tag, words, line) =>
-    el(tag, {}, el("span", { className: "hidden", textContent: words }), line.trim());
+  const draw = (tag, words, line) => el(tag, {}, el("span", { className: "hidden", textContent: words }), line.trim());
   const drawn = lines.map(({ removed, added }) =>
     added === undefined ? draw("del", t.removed, removed) : draw("ins", t.added, added),
   );

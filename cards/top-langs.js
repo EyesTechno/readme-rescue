@@ -164,7 +164,8 @@ export default {
   render({ repositories }, options) {
     const t = words(options.locale);
     const sets = palette(options, { themes, roles });
-    const amountOf = ({ size, share }) => t.point(options.stats_format === "bytes" ? bytes(size) : `${share.toFixed(2)}%`);
+    const amountOf = ({ size, share }) =>
+      t.point(options.stats_format === "bytes" ? bytes(size) : `${share.toFixed(2)}%`);
     const top = languages(repositories, options)
       .map(withColor((language) => language.color, sets))
       .map((language) => ({ ...language, amount: amountOf(language) }));

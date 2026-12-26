@@ -57,7 +57,15 @@ function drawCompact(top, { start, room }, hasBars) {
 
 // Name, bar and time, in columns as wide as their widest text.
 function drawRows(top, { start, wide, room }, line, hasBars) {
-  const columnOf = (key, most) => Math.min(most, widest(top.map((one) => one[key]), 14, true));
+  const columnOf = (key, most) =>
+    Math.min(
+      most,
+      widest(
+        top.map((one) => one[key]),
+        14,
+        true,
+      ),
+    );
   const amounts = columnOf("amount", room / 2);
   const names = columnOf("name", hasBars ? room * 0.35 : room - amounts - GAP);
   const barX = MARGIN + names + GAP;

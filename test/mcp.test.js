@@ -34,9 +34,17 @@ for (const mode of ["auto", "legacy"]) {
   test(`lists two tools that only read (${mode})`, async (t) => {
     const { client, asked } = await start(t, { mode });
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map((tool) => tool.name), ["check_profile_readme", "repair_profile_readme"]);
+    assert.deepEqual(
+      tools.map((tool) => tool.name),
+      ["check_profile_readme", "repair_profile_readme"],
+    );
     for (const tool of tools) {
-      assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+      assert.deepEqual(tool.annotations, {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      });
       assert.equal(tool.inputSchema.additionalProperties, false);
       assert.deepEqual(tool.inputSchema.required, ["username"]);
       assert.ok(tool.outputSchema);
@@ -51,9 +59,19 @@ test("checks a profile, with the broken cards first", async (t) => {
   const { check, asked } = await start(t);
   const result = await check("https://github.com/octocat");
   assert.equal(result.summary, "2 of 3 known cards on octocat's profile are broken.");
-  assert.deepEqual(result.cards.shown.map((one) => [one.service, one.state, one.new_card]), [["GitHub Readme Stats", "broken", "stats"], ["GitHub Readme Stats, languages", "broken", "top-langs"], ["GitHub Readme Streak Stats", "works", null]]);
+  assert.deepEqual(
+    result.cards.shown.map((one) => [one.service, one.state, one.new_card]),
+    [
+      ["GitHub Readme Stats", "broken", "stats"],
+      ["GitHub Readme Stats, languages", "broken", "top-langs"],
+      ["GitHub Readme Streak Stats", "works", null],
+    ],
+  );
   assert.deepEqual(result.cards.shown[0].notes, ["Not used by the new card: rank_icon."]);
-  assert.deepEqual(result.cards.shown[1].notes, ["This card is about hubot.", 'The layout "spiral" is not available, so it is drawn as a list.']);
+  assert.deepEqual(result.cards.shown[1].notes, [
+    "This card is about hubot.",
+    'The layout "spiral" is not available, so it is drawn as a list.',
+  ]);
   assert.deepEqual(result.other_broken_images, { total: 1, shown: [{ address: LOGO, removable: true }] });
   for (const { host, method, token } of asked()) {
     assert.ok(["api.github.com", "camo.githubusercontent.com"].includes(host), host);
@@ -83,10 +101,17 @@ test("gives the README with only the broken addresses changed, and the workflow"
   assert.equal(readme.content, expected);
   assert.equal(readme.changes.total, 4);
   assert.equal(workflow.action, "create");
-  assert.deepEqual(workflow.content.trimEnd().split("\n").slice(-2).map((line) => line.trim()), [
-    "profile-cards/stats.svg: stats?show_icons=true&theme=dark",
-    "profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral",
-  ]);
+  assert.deepEqual(
+    workflow.content
+      .trimEnd()
+      .split("\n")
+      .slice(-2)
+      .map((line) => line.trim()),
+    [
+      "profile-cards/stats.svg: stats?show_icons=true&theme=dark",
+      "profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral",
+    ],
+  );
   assert.ok(workflow.content.endsWith("\n"));
   assert.equal(steps.length, 3);
   assert.ok(notes.includes("Nothing has been changed on GitHub."));
@@ -99,7 +124,10 @@ test("follows what the person chooses", async (t) => {
   assert.doesNotMatch(mine.readme.content, /logo\.svg/);
   const only = await repair("fine", { readme: `![](${LOGO})\n\nHi\n`, remove_images: [LOGO] });
   assert.deepEqual([only.workflow, only.readme.content], [null, "\nHi\n"]);
-  assert.match((await repair("octocat", { remove_images: ["https://example.com/other.svg"] })).error, /not one of the other broken images/);
+  assert.match(
+    (await repair("octocat", { remove_images: ["https://example.com/other.svg"] })).error,
+    /not one of the other broken images/,
+  );
   const moved = await repair("octocat", { method: "other_server" });
   assert.equal(moved.workflow, null);
   assert.match(moved.readme.content, /github-stats-extended\.vercel\.app\/api\?username=octocat/);
@@ -110,7 +138,10 @@ test("knows the workflow that is already there", async (t) => {
   const { repair } = await start(t);
   const old = (await repair("old")).workflow;
   assert.equal(old.action, "update");
-  assert.equal(old.content, `${OLD.trimEnd()}\n            profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral\n`);
+  assert.equal(
+    old.content,
+    `${OLD.trimEnd()}\n            profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral\n`,
+  );
   assert.equal((await repair("byhand")).workflow.action, "add_lines");
   const { action, content } = (await repair("done")).workflow;
   assert.deepEqual([action, content], ["none", null]);
@@ -154,7 +185,10 @@ test("refuses what it cannot use, and says why", async (t) => {
 
 test("says when to ask again, and does not ask before", async (t) => {
   const { check, asked } = await start(t);
-  assert.match((await check("busy")).error, /Try again at \d{4}-.*Z\. That is in (8\d\d|900|901) seconds.*README_RESCUE_TOKEN/);
+  assert.match(
+    (await check("busy")).error,
+    /Try again at \d{4}-.*Z\. That is in (8\d\d|900|901) seconds.*README_RESCUE_TOKEN/,
+  );
   const before = asked().length;
   assert.match((await check("octocat")).error, /request limit/);
   assert.equal(asked().length, before);
@@ -191,18 +225,26 @@ test("a token that cannot be one stops the server without showing it", { timeout
   assert.doesNotMatch(out.error, /ghp_bad/);
 });
 
-test("ends when the client closes, even in the middle of a call, and writes only messages", { timeout: 20000 }, async () => {
-  const { child, out, end } = run();
-  const send = (message) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
-  send({ id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
-  send({ method: "notifications/initialized" });
-  child.stdin.write("this is not JSON\n");
-  send({ id: 2, method: "tools/call", params: { name: "check_profile_readme", arguments: { username: "slow" } } });
-  while (!out.error.includes("camo.githubusercontent.com")) await new Promise((done) => setTimeout(done, 50));
-  child.stdin.end();
-  assert.equal(await end, 0);
-  for (const line of out.text.trim().split("\n")) assert.equal(JSON.parse(line).jsonrpc, "2.0");
-});
+test(
+  "ends when the client closes, even in the middle of a call, and writes only messages",
+  { timeout: 20000 },
+  async () => {
+    const { child, out, end } = run();
+    const send = (message) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+    send({
+      id: 1,
+      method: "initialize",
+      params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } },
+    });
+    send({ method: "notifications/initialized" });
+    child.stdin.write("this is not JSON\n");
+    send({ id: 2, method: "tools/call", params: { name: "check_profile_readme", arguments: { username: "slow" } } });
+    while (!out.error.includes("camo.githubusercontent.com")) await new Promise((done) => setTimeout(done, 50));
+    child.stdin.end();
+    assert.equal(await end, 0);
+    for (const line of out.text.trim().split("\n")) assert.equal(JSON.parse(line).jsonrpc, "2.0");
+  },
+);
 
 test("any other command says how to use it", () => {
   const start = () => execFileSync(process.execPath, [join(root, "bin", "readme-rescue.js")], { stdio: "pipe" });
@@ -231,7 +273,10 @@ test('"released" has the cards of the version in src/release.js', { skip: !exist
   const files = released();
   const folder = join(root, "released");
   const lines = (text) => text.toString().replaceAll("\r\n", "\n");
-  assert.deepEqual(readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile()).length, files.length);
+  assert.deepEqual(
+    readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile()).length,
+    files.length,
+  );
   for (const [path, content] of files) {
     const saved = readFileSync(join(folder, path));
     assert.equal(lines(saved), lines(content), `${path} is not the one of that version. Run "node pin.js".`);
@@ -242,5 +287,6 @@ test("npx has only the server to install", () => {
   const { scripts, bin } = JSON.parse(readFileSync(join(root, "package.json")));
   assert.ok(existsSync(join(root, bin["readme-rescue"])));
   // With one of these, npm also installs the tools of the tests on the computer of whoever starts the server.
-  for (const name of ["build", "prepare", "prepack", "preinstall", "install", "postinstall"]) assert.equal(scripts[name], undefined, `Give the script "${name}" another name`);
+  for (const name of ["build", "prepare", "prepack", "preinstall", "install", "postinstall"])
+    assert.equal(scripts[name], undefined, `Give the script "${name}" another name`);
 });

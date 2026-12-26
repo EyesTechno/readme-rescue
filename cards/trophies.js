@@ -27,8 +27,7 @@ const roles = {
 
 const SIZE = 110;
 const BAR_WIDTH = 80;
-const CUP =
-  "M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22";
+const CUP = "M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22";
 const STAR = "M55 34l2.6 6 6.4.6-4.8 4.3 1.4 6.3L55 47.9l-5.6 3.3 1.4-6.3L46 40.6l6.4-.6z";
 const CENTERED = { anchor: "middle" };
 const BOLD = { bold: true, ...CENTERED };

@@ -114,13 +114,7 @@ export default {
       ...lines.map((line, i) => text("text", MARGIN, FIRST_LINE + i * LINE_HEIGHT, 13, line)),
       ...drawNumbers(repository, numbersY),
     ];
-    const said = [
-      description,
-      language && `Language: ${language.name}`,
-      `Stars: ${stars}`,
-      `Forks: ${forks}`,
-      state,
-    ];
+    const said = [description, language && `Language: ${language.name}`, `Stars: ${stars}`, `Forks: ${forks}`, state];
     return frame({
       width: WIDTH,
       height: numbersY + 20,

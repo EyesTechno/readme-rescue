@@ -18,25 +18,53 @@ const change = (text, options) => rewrite(text, find(text), options);
 
 test("finds the images of Markdown and HTML", () => {
   assert.deepEqual(urls("![a](https://a.b/1)"), ["https://a.b/1"]);
-  assert.deepEqual(urls("[![a [b]](https://a.b/1 \"title\")](https://c.d)"), ["https://a.b/1"]);
+  assert.deepEqual(urls('[![a [b]](https://a.b/1 "title")](https://c.d)'), ["https://a.b/1"]);
   assert.deepEqual(urls("![](https://a.b/1)|![](https://a.b/2)|"), ["https://a.b/1", "https://a.b/2"]);
-  assert.deepEqual(urls("![](<https://a.b/1>) ![](https://a.b/(2)) ![](\n  https://a.b/3)"), ["https://a.b/1", "https://a.b/(2)", "https://a.b/3"]);
+  assert.deepEqual(urls("![](<https://a.b/1>) ![](https://a.b/(2)) ![](\n  https://a.b/3)"), [
+    "https://a.b/1",
+    "https://a.b/(2)",
+    "https://a.b/3",
+  ]);
   assert.deepEqual(urls("![](https://a.b/?x=1\\&y=2)"), ["https://a.b/?x=1&y=2"]);
-  assert.deepEqual(urls(`<img\n  alt="a > b's" src = 'https://a.b/?x=1&amp;y=2' width=3><img src=https://a.b/2 />`), ["https://a.b/?x=1&y=2", "https://a.b/2"]);
-  assert.deepEqual(urls(`<source media="x" srcset="https://a.b/1?h=a,b 1x, https://a.b/2 2x">`), ["https://a.b/1?h=a,b", "https://a.b/2"]);
-  assert.deepEqual(findImages('<source srcset="https://a.b/1?h=a,b&amp;c=d 1x">').map(({ url, seen }) => [url, seen]), [["https://a.b/1?h=a,b&c=d", "https://a.b/1?h=a"]]);
+  assert.deepEqual(urls(`<img\n  alt="a > b's" src = 'https://a.b/?x=1&amp;y=2' width=3><img src=https://a.b/2 />`), [
+    "https://a.b/?x=1&y=2",
+    "https://a.b/2",
+  ]);
+  assert.deepEqual(urls(`<source media="x" srcset="https://a.b/1?h=a,b 1x, https://a.b/2 2x">`), [
+    "https://a.b/1?h=a,b",
+    "https://a.b/2",
+  ]);
+  assert.deepEqual(
+    findImages('<source srcset="https://a.b/1?h=a,b&amp;c=d 1x">').map(({ url, seen }) => [url, seen]),
+    [["https://a.b/1?h=a,b&c=d", "https://a.b/1?h=a"]],
+  );
   assert.equal(findImages('<source srcset="https://a.b/1, https://a.b/2 2x">')[0].seen, undefined);
   assert.deepEqual(urls("![one][pic]\n\n[pic]: https://a.b/1"), ["https://a.b/1"]);
 });
 test("does not take links, comments or code", () => {
-  for (const text of ["[a](https://a.b/1)", "https://a.b/1", "\\![a](https://a.b/1)", "<a href='https://a.b/1'>", "<!-- ![](https://a.b/1) -->", "<!-- ![](https://a.b/1)", "```\n![](https://a.b/1)\n```", "~~~md\n```\n![](https://a.b/1)\n~~~", "- ```\n  ![](https://a.b/1)\n  ```", "`![](https://a.b/1)`", "`` ` ![](https://a.b/1) ``", "[one][pic] ![two][pic]\n\n[pic]: https://a.b/1"]) assert.deepEqual(urls(text), [], text);
+  for (const text of [
+    "[a](https://a.b/1)",
+    "https://a.b/1",
+    "\\![a](https://a.b/1)",
+    "<a href='https://a.b/1'>",
+    "<!-- ![](https://a.b/1) -->",
+    "<!-- ![](https://a.b/1)",
+    "```\n![](https://a.b/1)\n```",
+    "~~~md\n```\n![](https://a.b/1)\n~~~",
+    "- ```\n  ![](https://a.b/1)\n  ```",
+    "`![](https://a.b/1)`",
+    "`` ` ![](https://a.b/1) ``",
+    "[one][pic] ![two][pic]\n\n[pic]: https://a.b/1",
+  ])
+    assert.deepEqual(urls(text), [], text);
 });
 test("a lonely backtick does not hide what comes later", () => {
   assert.deepEqual(urls("a ` b\n\n![](https://a.b/1) ` c"), ["https://a.b/1"]);
   assert.deepEqual(urls("<p>`</p>\n<img src='https://a.b/1'>\n<p>`</p>"), ["https://a.b/1"]);
 });
 test("a long line of dashes or quotes is read at once", { timeout: 5000 }, () => {
-  for (const mark of ["- ", "* ", "> "]) assert.equal(findImages(`${mark.repeat(5000)}\n![](https://a.com/x.svg)`).length, 1);
+  for (const mark of ["- ", "* ", "> "])
+    assert.equal(findImages(`${mark.repeat(5000)}\n![](https://a.com/x.svg)`).length, 1);
   assert.deepEqual(findImages("> - ```\n> ![](https://a.com/x.svg)\n> ```\n"), []);
 });
 test("hiding code keeps the length and the lines", () => {
@@ -65,17 +93,26 @@ test("only the addresses change, byte for byte", () => {
     .replace(`${S}&show_icons=true&theme=dark`, "profile-cards/stats.svg")
     .replace(`${LANGUAGES}&amp;layout=compact`, "profile-cards/top-langs.svg");
   assert.equal(result.readme, expected);
-  assert.deepEqual(result.list, ["profile-cards/stats.svg: stats?show_icons=true&theme=dark", "profile-cards/top-langs.svg: top-langs?layout=compact"]);
+  assert.deepEqual(result.list, [
+    "profile-cards/stats.svg: stats?show_icons=true&theme=dark",
+    "profile-cards/top-langs.svg: top-langs?layout=compact",
+  ]);
 });
-test("a README without known cards is not changed", () => assert.equal(change("![](https://example.com/a.svg)").readme, "![](https://example.com/a.svg)"));
+test("a README without known cards is not changed", () =>
+  assert.equal(change("![](https://example.com/a.svg)").readme, "![](https://example.com/a.svg)"));
 test("the same card twice is one file, and another one gets a number", () => {
   const { readme, list } = change(`![](${S}) ![](${S}) ![](${S}&theme=dark)`);
   assert.equal(readme, "![](profile-cards/stats.svg) ![](profile-cards/stats.svg) ![](profile-cards/stats-2.svg)");
   assert.equal(list.length, 2);
 });
 test("a card for only the light or the dark mode stays so", () => {
-  const { readme, list } = change(`![](${S}&theme=dark#gh-dark-mode-only) <img src="${S}#gh-light-mode-only"> ![](${S}#other)`);
-  assert.equal(readme, '![](profile-cards/stats.svg#gh-dark-mode-only) <img src="profile-cards/stats-2.svg#gh-light-mode-only"> ![](profile-cards/stats-2.svg)');
+  const { readme, list } = change(
+    `![](${S}&theme=dark#gh-dark-mode-only) <img src="${S}#gh-light-mode-only"> ![](${S}#other)`,
+  );
+  assert.equal(
+    readme,
+    '![](profile-cards/stats.svg#gh-dark-mode-only) <img src="profile-cards/stats-2.svg#gh-light-mode-only"> ![](profile-cards/stats-2.svg)',
+  );
   assert.deepEqual(list, ["profile-cards/stats.svg: stats?theme=dark", "profile-cards/stats-2.svg: stats"]);
 });
 test("only the cards it gets are replaced", () => {
@@ -84,17 +121,24 @@ test("only the cards it gets are replaced", () => {
   assert.equal(rewrite(text, [second]).readme, `![](${S}) ![](profile-cards/stats.svg)`);
 });
 test("names in use are left alone, and a README in a folder looks one up", () => {
-  assert.equal(change(`![](${S})`, { path: ".github/README.md", taken: ["profile-cards/stats.svg"] }).readme, "![](../profile-cards/stats-2.svg)");
+  assert.equal(
+    change(`![](${S})`, { path: ".github/README.md", taken: ["profile-cards/stats.svg"] }).readme,
+    "![](../profile-cards/stats-2.svg)",
+  );
 });
 test("keeps another user and says what is not used", () => {
   const [one] = find(`![](${S}&theme=dark&rank_icon=github&locale=en&count_private=true)`, "hubot");
-  assert.deepEqual([one.user, one.options, one.ignored], ["octocat", { username: "octocat", theme: "dark" }, ["rank_icon"]]);
+  assert.deepEqual(
+    [one.user, one.options, one.ignored],
+    ["octocat", { username: "octocat", theme: "dark" }, ["rank_icon"]],
+  );
   const [other] = find(`![](${S}&rank_icon=percentile)`);
   assert.deepEqual([other.options, other.ignored], [{ rank_icon: "percentile" }, []]);
   // The owner in capital letters is the same one.
   assert.deepEqual(find(`![](${S.replace("octocat", "OCTOCAT")})`)[0].options, {});
 });
-test("an address without a user is not touched", () => assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));
+test("an address without a user is not touched", () =>
+  assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));
 
 test("the workflow gives the action the same cards, whatever the options say", () => {
   const nasty = encodeURIComponent('a"\n  run: ${{ github.token }} # x');
@@ -109,7 +153,16 @@ test("the workflow gives the action the same cards, whatever the options say", (
 });
 test("the workflow in the README is the one the page writes", async () => {
   const readme = (await readFile(new URL("../README.md", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
-  assert.ok(readme.includes("```yaml\n" + workflow(["profile-cards/stats.svg: stats?theme=dark&show_icons=true", "profile-cards/streak.svg: streak"], "octocat") + "```"));
+  assert.ok(
+    readme.includes(
+      "```yaml\n" +
+        workflow(
+          ["profile-cards/stats.svg: stats?theme=dark&show_icons=true", "profile-cards/streak.svg: streak"],
+          "octocat",
+        ) +
+        "```",
+    ),
+  );
 });
 
 test("a workflow written before gets only the cards it does not have", () => {
@@ -123,33 +176,57 @@ test("a workflow written before gets only the cards it does not have", () => {
   assert.equal(addCards(before, result.list.slice(0, 1)), before);
 });
 test("a line of that workflow that is only a comment is not a card", () => {
-  const now = workflow(["profile-cards/a.svg: streak"], "octocat").replace("cards: |\n", "cards: |\n            #profile-cards/stats.svg: stats\n");
+  const now = workflow(["profile-cards/a.svg: streak"], "octocat").replace(
+    "cards: |\n",
+    "cards: |\n            #profile-cards/stats.svg: stats\n",
+  );
   assert.deepEqual([...readWorkflow(now).known], [["streak", "profile-cards/a.svg"]]);
 });
 test("the rest of that workflow stays the same, and only an older action is changed", () => {
   const now = workflow(["a/x.svg: stats"], "octocat");
   const action = /uses: (.*)/.exec(now)[1];
-  const mine = now.replace(/\n$/, "\n\n      - run: echo mine # keep\n").replace("cards: |\n", "cards: |\n            # my cards\n");
+  const mine = now
+    .replace(/\n$/, "\n\n      - run: echo mine # keep\n")
+    .replace("cards: |\n", "cards: |\n            # my cards\n");
   const line = "profile-cards/streak.svg: streak";
   const expected = mine.replace("x.svg: stats\n", `x.svg: stats\n            ${line}\n`);
   assert.equal(addCards(mine, [line]), expected);
   assert.equal(addCards(mine.replaceAll("\n", "\r\n"), [line]), expected.replaceAll("\n", "\r\n"));
   assert.equal(addCards(now.trimEnd(), [line]), `${now}            ${line}`);
   assert.equal(addCards(mine.replace(action, "EyesTechno/readme-rescue@abc # v0.0.9"), [line]), expected);
-  for (const other of ["EyesTechno/readme-rescue@main", "EyesTechno/readme-rescue@abc # v99.0.0"]) assert.equal(addCards(mine.replace(action, other), [line]), expected.replace(action, other));
+  for (const other of ["EyesTechno/readme-rescue@main", "EyesTechno/readme-rescue@abc # v99.0.0"])
+    assert.equal(addCards(mine.replace(action, other), [line]), expected.replace(action, other));
 });
 test("a workflow that is not clear is not changed", () => {
   const now = workflow(["a/x.svg: stats"], "octocat");
-  for (const text of ["", "on: push", now + now, now.replace("cards: |", "cards: >"), now.replace("EyesTechno/readme-rescue", "a/b"), now.replace("cards: |", "username: hubot\n          cards: |")]) assert.equal(readWorkflow(text), null);
+  for (const text of [
+    "",
+    "on: push",
+    now + now,
+    now.replace("cards: |", "cards: >"),
+    now.replace("EyesTechno/readme-rescue", "a/b"),
+    now.replace("cards: |", "username: hubot\n          cards: |"),
+  ])
+    assert.equal(readWorkflow(text), null);
 });
 test("finds its own pictures in a README, not in comments", () => {
-  assert.deepEqual(ownPictures('![](profile-cards/a.svg) <img src="../profile-cards/b-2.svg"> ![](profile-cards/a.svg) <!-- profile-cards/c.svg -->'), ["a.svg", "b-2.svg"]);
+  assert.deepEqual(
+    ownPictures(
+      '![](profile-cards/a.svg) <img src="../profile-cards/b-2.svg"> ![](profile-cards/a.svg) <!-- profile-cards/c.svg -->',
+    ),
+    ["a.svg", "b-2.svg"],
+  );
 });
 
 test("the quick way changes only the server", () => {
   const text = `![](${S}&theme=dark "x")\r\n<img src='http://streak-stats.demolab.com?user=octocat&amp;a=b'> <img src="https://streak-copy.example/?user=octocat"> ![](https://my-streak-stats.vercel.app?user=octocat)`;
   const { readme, cards: changed } = move(text, find(text));
-  assert.equal(readme, text.replace("github-readme-stats.vercel.app", "github-stats-extended.vercel.app").replace("my-streak-stats.vercel.app", "streak-stats.demolab.com"));
+  assert.equal(
+    readme,
+    text
+      .replace("github-readme-stats.vercel.app", "github-stats-extended.vercel.app")
+      .replace("my-streak-stats.vercel.app", "streak-stats.demolab.com"),
+  );
   assert.equal(changed.length, 2);
 });
 test("the quick way only goes to addresses that the page knows", () => {
@@ -169,11 +246,23 @@ test("the quick way only goes to addresses that the page knows", () => {
 test("a card of somebody else can show the numbers of the owner", () => {
   const text = `![](${S}&theme=dark) <img src="https://streak-copy-streak-stats.vercel.app/?theme=dark&amp;user=octocat&amp;a=b">`;
   const all = find(text, "hubot");
-  assert.deepEqual(all.map((one) => canBeOwn(one, "hubot")), [true, true]);
+  assert.deepEqual(
+    all.map((one) => canBeOwn(one, "hubot")),
+    [true, true],
+  );
   assert.equal(canBeOwn(all[0], "OctoCat"), false);
   const own = all.map((one) => asOwn(one, "hubot"));
-  assert.deepEqual(rewrite(text, own).list, ["profile-cards/stats.svg: stats?theme=dark", "profile-cards/streak.svg: streak?theme=dark"]);
-  assert.equal(move(text, own).readme, text.replaceAll("octocat", "hubot").replace("github-readme-stats.v", "github-stats-extended.v").replace("streak-copy-streak-stats.vercel.app", "streak-stats.demolab.com"));
+  assert.deepEqual(rewrite(text, own).list, [
+    "profile-cards/stats.svg: stats?theme=dark",
+    "profile-cards/streak.svg: streak?theme=dark",
+  ]);
+  assert.equal(
+    move(text, own).readme,
+    text
+      .replaceAll("octocat", "hubot")
+      .replace("github-readme-stats.v", "github-stats-extended.v")
+      .replace("streak-copy-streak-stats.vercel.app", "streak-stats.demolab.com"),
+  );
   assert.equal(all[0].options.username, "octocat", "the first one is not changed");
   const [pin] = find("![](https://github-readme-stats.vercel.app/api/pin/?username=octocat&repo=a)", "hubot");
   assert.equal(canBeOwn(pin, "hubot"), false);

@@ -23,7 +23,8 @@ async function download(page) {
   await page.getByRole("button", { name: "Download" }).click();
   return readFile(await (await waiting).path(), "utf8");
 }
-const card = (page, name) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+const card = (page, name) =>
+  page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
 
 test("lists the broken cards of a typed user, with before and after", async ({ page }) => {
   await page.goto("/");
@@ -107,7 +108,10 @@ test("adds the new cards to the workflow that is already there", async ({ page }
   await expect(changes.locator("ins")).toHaveText(`After: ${LANGUAGES_LINE}`);
   await expect(changes.locator("del")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Copy and open GitHub" }).first()).toHaveAttribute("href", "https://github.com/octocat/octocat/edit/main/.github/workflows/profile-cards.yml");
+  await expect(page.getByRole("link", { name: "Copy and open GitHub" }).first()).toHaveAttribute(
+    "href",
+    "https://github.com/octocat/octocat/edit/main/.github/workflows/profile-cards.yml",
+  );
 });
 
 test("goes on where the person left it", async ({ page }) => {
@@ -188,7 +192,9 @@ test("removes another broken image only if the person wants", async ({ page }) =
 
 test("shows the numbers of the owner in a card of a name that is not there any more", async ({ page }) => {
   await page.goto("/?user=newname");
-  await expect(page.getByText("There is no user called oldname on GitHub now, so this card shows the numbers of newname.")).toBeVisible();
+  await expect(
+    page.getByText("There is no user called oldname on GitHub now, so this card shows the numbers of newname."),
+  ).toBeVisible();
   await expect(page.getByLabel("Show the numbers of newname instead")).toHaveCount(1);
   await page.getByText("See the whole workflow").click();
   const file = region(page, "Workflow file");
@@ -206,7 +212,9 @@ test("repairs both images of a picture, also with a comma in the address", async
   await expect(status(page)).toHaveText("2 of 2 known cards on picture's profile are broken.");
   await expect(page.getByText("other image is broken too")).toHaveCount(0);
   await page.getByText("See the whole README").first().click();
-  await expect(region(page, "New README")).toHaveText('<picture><source media="(prefers-color-scheme: dark)" srcset="profile-cards/stats.svg"><img src="profile-cards/stats-2.svg"></picture>');
+  await expect(region(page, "New README")).toHaveText(
+    '<picture><source media="(prefers-color-scheme: dark)" srcset="profile-cards/stats.svg"><img src="profile-cards/stats-2.svg"></picture>',
+  );
 });
 
 test("removes a broken image when there are no cards to repair", async ({ page }) => {

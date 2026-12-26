@@ -21,6 +21,9 @@ testAddresses(service, {
 });
 
 test("keeps the repository and its owner", () => {
-  const [one] = findCards("![](https://github-readme-stats.vercel.app/api/pin/?username=acme&repo=tool&theme=dark&show_icons=true&locale=es)", { services: [service], cards: [card], owner: "octocat" });
+  const [one] = findCards(
+    "![](https://github-readme-stats.vercel.app/api/pin/?username=acme&repo=tool&theme=dark&show_icons=true&locale=es)",
+    { services: [service], cards: [card], owner: "octocat" },
+  );
   assert.deepEqual([one.options, one.ignored], [{ username: "acme", repo: "tool", theme: "dark" }, ["locale"]]);
 });

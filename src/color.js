@@ -21,10 +21,7 @@ const twoDigits = (value) => Math.round(value).toString(16).padStart(2, "0");
 export const hex = ([red, green, blue]) => "#" + [red, green, blue].map(twoDigits).join("");
 
 // "amount" of the first colour over the second.
-export const mix = (top, under, amount) => [
-  ...[0, 1, 2].map((i) => top[i] * amount + under[i] * (1 - amount)),
-  1,
-];
+export const mix = (top, under, amount) => [...[0, 1, 2].map((i) => top[i] * amount + under[i] * (1 - amount)), 1];
 
 // The next two are the formulas of WCAG: https://www.w3.org/TR/WCAG22/#dfn-relative-luminance
 function luminance(one) {

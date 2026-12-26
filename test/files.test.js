@@ -52,7 +52,19 @@ for (const card of cards) {
   });
   test(`${card.id} can draw an account with nothing in it`, () => {
     const change = data();
-    Object.assign(change.user, { name: null, followers: 0, organizations: 0, pullRequests: 0, merged: 0, issues: 0, contributedTo: 0, commits: 0, reviews: 0, days: [], years: [] });
+    Object.assign(change.user, {
+      name: null,
+      followers: 0,
+      organizations: 0,
+      pullRequests: 0,
+      merged: 0,
+      issues: 0,
+      contributedTo: 0,
+      commits: 0,
+      reviews: 0,
+      days: [],
+      years: [],
+    });
     Object.assign(change, { repositories: [], years: [] });
     assertXml(draw(card, {}, change));
   });
@@ -63,7 +75,11 @@ for (const card of cards) {
 }
 
 test("every service replaces with a card that exists", () => {
-  for (const service of services) assert.ok(cards.some((card) => card.id === service.card), service.id);
+  for (const service of services)
+    assert.ok(
+      cards.some((card) => card.id === service.card),
+      service.id,
+    );
 });
 test("only one service takes each address", () => {
   const addresses = [
@@ -85,7 +101,10 @@ test("new workflows use a commit, with its version", () => assert.match(ACTION, 
 test("the texts of escape stay text", () => assert.equal(escape(`<a b="c">&'`), "&#60;a b=&#34;c&#34;&#62;&#38;&#39;"));
 
 test("the list of cards is read", () => {
-  const [one, two] = readCardList("\n# mine\nprofile-cards/stats.svg: stats?theme=dark&custom_title=Hi+there%21\n  a/b.svg: streak\n", cards);
+  const [one, two] = readCardList(
+    "\n# mine\nprofile-cards/stats.svg: stats?theme=dark&custom_title=Hi+there%21\n  a/b.svg: streak\n",
+    cards,
+  );
   assert.equal(one.file, "profile-cards/stats.svg");
   assert.deepEqual(one.options, { theme: "dark", custom_title: "Hi there!" });
   assert.equal(two.card.id, "streak");

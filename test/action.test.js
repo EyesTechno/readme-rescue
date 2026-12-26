@@ -8,16 +8,30 @@ import { answer, github } from "./fake-graphql.js";
 import { NOW, texts } from "./helpers.js";
 
 const noWait = async () => {};
-const env = (cards, more) => ({ INPUT_TOKEN: "secret", INPUT_CARDS: cards, GITHUB_REPOSITORY: "octocat/octocat", GITHUB_REF_NAME: "main", GITHUB_REF_TYPE: "branch", GITHUB_EVENT_NAME: "schedule", ...more });
+const env = (cards, more) => ({
+  INPUT_TOKEN: "secret",
+  INPUT_CARDS: cards,
+  GITHUB_REPOSITORY: "octocat/octocat",
+  GITHUB_REF_NAME: "main",
+  GITHUB_REF_TYPE: "branch",
+  GITHUB_EVENT_NAME: "schedule",
+  ...more,
+});
 async function go(hub, cards, more) {
   const lines = [];
-  const code = await run(env(cards, more), { fetch: hub.fetch, wait: noWait, now: NOW, log: (line) => lines.push(line) });
+  const code = await run(env(cards, more), {
+    fetch: hub.fetch,
+    wait: noWait,
+    now: NOW,
+    log: (line) => lines.push(line),
+  });
   return { code, log: lines.join("\n") };
 }
 
 test("draws every card in one commit, and does not commit again if nothing changed", async () => {
   const hub = github();
-  const cards = "c/stats.svg: stats\nc/langs.svg: top-langs\nc/streak.svg: streak\nc/t.svg: trophies\nc/graph.svg: activity-graph";
+  const cards =
+    "c/stats.svg: stats\nc/langs.svg: top-langs\nc/streak.svg: streak\nc/t.svg: trophies\nc/graph.svg: activity-graph";
   assert.equal((await go(hub, cards)).code, 0);
   assert.equal(hub.commits.length, 1);
   assert.deepEqual(Object.keys(hub.files), ["c/stats.svg", "c/langs.svg", "c/streak.svg", "c/t.svg", "c/graph.svg"]);
@@ -34,7 +48,10 @@ test("saves only the card that changed", async () => {
   await go(hub, "a.svg: stats\nb.svg: streak");
   hub.files["b.svg"] = `<!-- ${MARK} -->old`;
   await go(hub, "a.svg: stats\nb.svg: streak");
-  assert.deepEqual(hub.commits[1].fileChanges.additions.map((one) => one.path), ["b.svg"]);
+  assert.deepEqual(
+    hub.commits[1].fileChanges.additions.map((one) => one.path),
+    ["b.svg"],
+  );
 });
 
 test("does not write over a file that is not its own", async () => {
@@ -53,7 +70,10 @@ test("a card that fails does not stop the others, and the run says it", async ()
 
 test("draws repositories, also those of an organization, and reads each one once", async () => {
   const hub = github();
-  const { code } = await go(hub, "a.svg: pin?username=acme&repo=one\nb.svg: pin?username=acme&repo=one&theme=dark\nc.svg: pin?username=acme&repo=two");
+  const { code } = await go(
+    hub,
+    "a.svg: pin?username=acme&repo=one\nb.svg: pin?username=acme&repo=one&theme=dark\nc.svg: pin?username=acme&repo=two",
+  );
   assert.equal(code, 0);
   assert.equal(hub.asked.filter((query) => query.includes("descriptionHTML")).length, 2);
   assert.ok(texts(hub.files["a.svg"]).includes("⚡ Fish & chips <3 '"));
@@ -63,7 +83,12 @@ test("draws repositories, also those of an organization, and reads each one once
 test("a repository that is missing, private or not said has no card", async () => {
   const { code, log } = await go(github(), "a.svg: pin?repo=gone\nb.svg: pin?repo=secret\nc.svg: pin");
   assert.equal(code, 1);
-  for (const text of [/a\.svg: There is no public repository called "octocat\/gone"/, /b\.svg: "octocat\/secret" is private/, /c\.svg: Say which repository/]) assert.match(log, text);
+  for (const text of [
+    /a\.svg: There is no public repository called "octocat\/gone"/,
+    /b\.svg: "octocat\/secret" is private/,
+    /c\.svg: Say which repository/,
+  ])
+    assert.match(log, text);
 });
 
 test("adds up the commits in each repository, without the private ones", async () => {
@@ -86,16 +111,29 @@ test("reads WakaTime without giving it the token, and only once", async () => {
   const fetch = async (url, init) => {
     if (!url.startsWith("https://wakatime.com/")) return hub.fetch(url, init);
     seen.push([url, init.headers.Authorization]);
-    return answer({ data: { range: "last_7_days", human_readable_range: "last week", is_language_usage_visible: true, is_up_to_date: true, languages: [{ name: "Go", total_seconds: 3700 }] } });
+    return answer({
+      data: {
+        range: "last_7_days",
+        human_readable_range: "last week",
+        is_language_usage_visible: true,
+        is_up_to_date: true,
+        languages: [{ name: "Go", total_seconds: 3700 }],
+      },
+    });
   };
-  const { code } = await go({ fetch }, "a.svg: wakatime?username=some+one\nb.svg: wakatime?username=some+one&layout=compact");
+  const { code } = await go(
+    { fetch },
+    "a.svg: wakatime?username=some+one\nb.svg: wakatime?username=some+one&layout=compact",
+  );
   assert.equal(code, 0);
   assert.deepEqual(seen, [["https://wakatime.com/api/v1/users/some%20one/stats", undefined]]);
   assert.deepEqual(texts(hub.files["a.svg"]), ["WakaTime, last 7 days", "Go", "1 h 1 min"]);
 });
 
 test("waits while WakaTime is counting, and says what went wrong", async () => {
-  const counting = { data: { is_language_usage_visible: true, is_up_to_date: false, percent_calculated: 0, languages: [] } };
+  const counting = {
+    data: { is_language_usage_visible: true, is_up_to_date: false, percent_calculated: 0, languages: [] },
+  };
   // The last answer is the one of all the calls after it.
   const read = async (...answers) => {
     let times = 0;
@@ -110,7 +148,10 @@ test("waits while WakaTime is counting, and says what went wrong", async () => {
   assert.deepEqual(await read([counting, 202]), ["WakaTime is still counting. The next run will try again.", 3]);
   assert.deepEqual(await read([{}, 404]), ['There is no public WakaTime profile called "x".', 1]);
   assert.deepEqual(await read([{}, 500]), ["WakaTime answered: error 500", 3]);
-  const [result, times] = await read([counting, 202], [{ data: { ...counting.data, languages: [{ name: "Go", total_seconds: 60 }] } }, 202]);
+  const [result, times] = await read(
+    [counting, 202],
+    [{ data: { ...counting.data, languages: [{ name: "Go", total_seconds: 60 }] } }, 202],
+  );
   assert.deepEqual([result.languages, times], [[{ name: "Go", seconds: 60 }], 2]);
 });
 
@@ -118,7 +159,10 @@ test("retries when someone pushed in the meantime", async () => {
   // The two answers that GitHub gives.
   const one = "0123456789".repeat(4);
   const another = "abcdef0123".repeat(4);
-  for (const moved of [{ type: "STALE_DATA", message: `Expected branch to point to "${one}" but it did not.  Pull and try again.` }, { type: "FORBIDDEN", message: `is at ${another} but expected ${one}` }]) {
+  for (const moved of [
+    { type: "STALE_DATA", message: `Expected branch to point to "${one}" but it did not.  Pull and try again.` },
+    { type: "FORBIDDEN", message: `is at ${another} but expected ${one}` },
+  ]) {
     const hub = github({ stale: 4, moved });
     assert.equal((await go(hub, "a.svg: stats")).code, 0);
     assert.equal(hub.commits.length, 1);
@@ -127,8 +171,14 @@ test("retries when someone pushed in the meantime", async () => {
 });
 
 test("says how to fix a missing permission", async () => {
-  await assert.rejects(go(github({ refuse: { type: "FORBIDDEN", message: "Resource not accessible by integration" } }), "a.svg: stats"), /contents: write/);
-  await assert.rejects(go(github({ refuse: { type: "FORBIDDEN", message: "Something else" } }), "a.svg: stats"), /could not be saved.*Something else/);
+  await assert.rejects(
+    go(github({ refuse: { type: "FORBIDDEN", message: "Resource not accessible by integration" } }), "a.svg: stats"),
+    /contents: write/,
+  );
+  await assert.rejects(
+    go(github({ refuse: { type: "FORBIDDEN", message: "Something else" } }), "a.svg: stats"),
+    /could not be saved.*Something else/,
+  );
 });
 
 test("does not run in pull requests, from a tag or without a token", async () => {
@@ -160,9 +210,23 @@ test("tries three times when GitHub fails, and no more", async () => {
 });
 
 test("does not insist when it makes no sense", async () => {
-  for (const [body, status, headers, text] of [[{}, 401, {}, /accept the token/], [{ errors: [{ type: "RATE_LIMITED", message: "x" }] }, 200, {}, /request limit/], [{ message: "secondary rate limit" }, 403, { "retry-after": "3600" }, /request limit/], [{ message: "Bad" }, 400, {}, /Bad/]]) {
+  for (const [body, status, headers, text] of [
+    [{}, 401, {}, /accept the token/],
+    [{ errors: [{ type: "RATE_LIMITED", message: "x" }] }, 200, {}, /request limit/],
+    [{ message: "secondary rate limit" }, 403, { "retry-after": "3600" }, /request limit/],
+    [{ message: "Bad" }, 400, {}, /Bad/],
+  ]) {
     let times = 0;
-    await assert.rejects(client("t", { wait: noWait, fetch: async () => { times++; return answer(body, status, headers); } })("q"), text);
+    await assert.rejects(
+      client("t", {
+        wait: noWait,
+        fetch: async () => {
+          times++;
+          return answer(body, status, headers);
+        },
+      })("q"),
+      text,
+    );
     assert.equal(times, 1);
   }
 });

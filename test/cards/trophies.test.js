@@ -6,7 +6,16 @@ import { NOW, data, draw, texts } from "../helpers.js";
 const ranks = (change) => Object.fromEntries(trophies(change, NOW).map((one) => [one.id, one.rank]));
 
 test("gives the ranks of the original", () => {
-  assert.deepEqual(ranks(data()), { Stars: "AAA", Commits: "AAA", PullRequest: "AA", Followers: "A", Issues: "A", Reviews: "A", Experience: "A", Repositories: "C" });
+  assert.deepEqual(ranks(data()), {
+    Stars: "AAA",
+    Commits: "AAA",
+    PullRequest: "AA",
+    Followers: "A",
+    Issues: "A",
+    Reviews: "A",
+    Experience: "A",
+    Repositories: "C",
+  });
   const change = data();
   Object.assign(change.user, { followers: 1000, pullRequests: 999, issues: 0, commits: 1900, private: 100 });
   const got = ranks(change);

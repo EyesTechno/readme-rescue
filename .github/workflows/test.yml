@@ -28,6 +28,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
+      - if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: npm run format:check
   page:
     runs-on: ubuntu-latest
     # The download of a browser can hang.

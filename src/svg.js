@@ -44,9 +44,7 @@ function gradient({ angle, stops }) {
 }
 
 function style([set, darkSet], css) {
-  const dark = darkSet
-    ? `@media(prefers-color-scheme:dark){${backStyle(darkSet.background)}${classes(darkSet)}}`
-    : "";
+  const dark = darkSet ? `@media(prefers-color-scheme:dark){${backStyle(darkSet.background)}${classes(darkSet)}}` : "";
   return `text{font-family:${FONT}}${backStyle(set.background)}${classes(set)}${dark}${css}`;
 }
 

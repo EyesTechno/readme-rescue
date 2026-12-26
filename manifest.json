@@ -18,18 +18,13 @@
   "documentation": "https://github.com/EyesTechno/readme-rescue#mcp-server",
   "support": "https://github.com/EyesTechno/readme-rescue/issues",
   "license": "MIT",
-  "privacy_policies": [
-    "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
-  ],
+  "privacy_policies": ["https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"],
   "server": {
     "type": "node",
     "entry_point": "bin/readme-rescue.js",
     "mcp_config": {
       "command": "node",
-      "args": [
-        "${__dirname}/bin/readme-rescue.js",
-        "mcp"
-      ],
+      "args": ["${__dirname}/bin/readme-rescue.js", "mcp"],
       "env": {
         "README_RESCUE_TOKEN": "${user_config.token}"
       }
@@ -56,11 +51,7 @@
     }
   },
   "compatibility": {
-    "platforms": [
-      "darwin",
-      "win32",
-      "linux"
-    ],
+    "platforms": ["darwin", "win32", "linux"],
     "runtimes": {
       "node": ">=22"
     }

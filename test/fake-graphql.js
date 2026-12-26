@@ -8,7 +8,10 @@ const NOT_FOUND = { type: "NOT_FOUND", message: "Could not resolve" };
 const MOVED = { type: "STALE_DATA", message: "Expected branch to point to another commit" };
 
 export const answer = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), { status, headers });
-const blobId = (text) => createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0${text}`).digest("hex");
+const blobId = (text) =>
+  createHash("sha1")
+    .update(`blob ${Buffer.byteLength(text)}\0${text}`)
+    .digest("hex");
 const count = (totalCount) => ({ totalCount });
 
 const calendar = () => ({

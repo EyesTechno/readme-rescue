@@ -19,6 +19,11 @@ To see the page, run `npm start` and open http://localhost:8124. To test it in a
 
 There is no list of cards or services to update, so changes do not collide.
 
+## Style
+
+Run `npm run format` before a commit: Prettier writes the code in one way, and CI checks it.
+To skip the commits that only change the format in `git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+
 ## Replace another address
 
 Three new files: `services/<id>.js`, `test/services/<id>.test.js` and `docs/services/<id>.md`.
