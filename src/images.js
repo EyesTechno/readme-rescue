@@ -7,7 +7,7 @@ const entities = (text) => text.replace(/&(?:amp|#38|#x26);/gi, "&");
 export function hideCode(text) {
   let result = "", fence = null;
   for (const line of text.split(/(?<=\n)/)) {
-    const mark = /^(?: {0,3}(?:>|[-*+]|\d+[.)]) ?)* {0,3}(`{3,}|~{3,})(.*)/.exec(line);
+    const mark = /^ {0,3}(?:(?:>|[-*+]|\d+[.)]) {0,4})*(`{3,}|~{3,})(.*)/.exec(line);
     if (fence) {
       if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) fence = null;
       result += blank(line);
