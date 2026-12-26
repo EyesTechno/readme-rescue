@@ -5,6 +5,8 @@ import { check, loadProfile, same, savedWorkflow } from "./profile.js";
 import { own, steps } from "./steps.js";
 import { today } from "../src/days.js";
 import { example } from "../src/example.js";
+import { removal } from "../src/edit.js";
+import { findImages } from "../src/images.js";
 import { asOwn, canBeOwn, findCards } from "../src/rewrite.js";
 
 let turn = 0;
@@ -39,7 +41,7 @@ function cardItem(one, owner, choose) {
     ...notes.map((note) => el("p", { textContent: note })), choice);
 }
 
-const tick = (text, change) => el("label", { className: "tick" }, el("input", { type: "checkbox", onchange: (event) => change(event.target.checked) }), text);
+const tick = (text, change, about) => el("label", { className: "tick" }, el("input", { type: "checkbox", ariaLabel: about ? `${text}: ${about}` : null, onchange: (event) => change(event.target.checked) }), text);
 
 async function rescue(user) {
   const mine = ++turn;
@@ -71,15 +73,22 @@ async function rescue(user) {
 
     say(!found.length ? (before ? (before.ok ? t.repaired(owner) : t.unfinished(owner)) : t.none(owner)) : broken.length ? t.found(owner, broken.length, found.length) : found.every((one) => one.state === "works") ? t.fine(owner, found.length) : t.found(owner, 0, found.length));
     // What the person chooses changes the steps.
-    const chosen = new Map(broken.map((one) => [one, one])), make = () => steps(profile, [...chosen.values()], saved);
-    let repair = broken.length ? make() : null;
-    const choose = (one, now) => { chosen.set(one, now); const next = make(); repair.replaceWith(next); repair = next; };
+    const chosen = new Map(broken.map((one) => [one, one])), out = new Map(), make = () => (broken.length || out.size ? steps(profile, [...chosen.values()], saved, [...out.values()].flat()) : el("section"));
+    let repair = make();
+    const update = () => { const next = make(); repair.replaceWith(next); repair = next; };
+    const choose = (one, now) => { chosen.set(one, now); update(); };
+    const all = findImages(readme);
+    // Taking an image out is always a choice, because it can also be down only for a while.
+    const other = (address) => {
+      const pieces = all.filter((one) => same(one.url) === address).map((one) => removal(readme, one));
+      return el("li", {}, address, pieces.length && pieces.every(Boolean) ? tick(t.remove, (yes) => { if (yes) out.set(address, pieces); else out.delete(address); update(); }, address) : null);
+    };
     const order = { broken: 0, unsure: 1, works: 2 };
     $("result").append(...[
       broken.length ? el("p", {}, el("a", { className: "button main", href: "#repair", textContent: t.jump(broken.length), onclick: (event) => { event.preventDefault(); $("repair").scrollIntoView(); $("repair").focus({ preventScroll: true }); } })) : null,
       found.length ? el("ul", { className: "cards" }, ...[...found].sort((a, b) => order[a.state] - order[b.state]).map((one) => cardItem(one, owner, choose))) : null,
       before?.box,
-      others.length ? el("details", {}, el("summary", { textContent: t.others(others.length) }), el("ul", {}, ...others.map((address) => el("li", { textContent: address })))) : null,
+      others.length ? el("details", { open: !broken.length }, el("summary", { textContent: t.others(others.length) }), el("p", { className: "soft", textContent: t.othersText }), el("ul", { className: "others" }, ...others.map(other))) : null,
       repair,
     ].filter(Boolean));
     $("status").focus({ preventScroll: true });

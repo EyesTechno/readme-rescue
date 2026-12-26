@@ -22,7 +22,7 @@ export function hideCode(text) {
 }
 
 // The place of the "[" that opens the brackets closed at "end", or -1.
-function opening(text, end) {
+export function opening(text, end) {
   let depth = 0;
   for (let i = end; i >= 0 && end - i < 2000; i--) {
     if (text[i] === "]" && text[i - 1] !== "\\") depth++;

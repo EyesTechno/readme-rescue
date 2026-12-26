@@ -12,6 +12,7 @@ const image = (address) => `<img src="${camo(address)}" data-canonical-src="${ad
 const PROFILES = {
   octocat: { readme: README, images: [`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, `${S}/top-langs/?username=hubot&layout=spiral`, STREAK, "https://example.com/badge.svg"] },
   fine: { readme: `![](${STREAK})`, images: [STREAK] },
+  counter: { readme: "# Hi\n\n<p>\n  <img src=\"https://example.com/visits.svg\">\n  text\n</p>\n", images: ["https://example.com/visits.svg"] },
   repaired: { readme: "![](profile-cards/stats.svg)", images: [] },
   plain: { readme: "Hi", images: [] },
 };
@@ -172,6 +173,29 @@ test("can use the numbers of the owner in a card of somebody else", async ({ pag
   await choice.uncheck();
   await page.getByText("See the whole workflow").click();
   await expect(file).toContainText("username=hubot");
+});
+
+test("removes another broken image only if the person wants", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  const changes = page.getByRole("region", { name: "What changes: New README", exact: true });
+  await expect(changes).not.toContainText("badge.svg");
+  await page.getByText("1 other image is broken too").click();
+  const choice = page.getByLabel("Remove it from the README");
+  await choice.check();
+  await expect(changes.locator("del").filter({ hasText: "badge.svg" })).toHaveCount(1);
+  await expect(changes.locator("ins")).toHaveCount(2);
+  await choice.uncheck();
+  await expect(changes).not.toContainText("badge.svg");
+});
+
+test("removes a broken image when there are no cards to repair", async ({ page }) => {
+  await page.goto("/?user=counter");
+  await expect(page.getByRole("heading", { name: "Repair it" })).toHaveCount(0);
+  await page.getByLabel("Remove it from the README").check();
+  await expect(page.getByRole("heading", { name: "Change the README" })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
+  expect(await readFile(await download.path(), "utf8")).toBe("# Hi\n\n<p>\n  text\n</p>\n");
+  await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
 });
 
 test("goes to the steps", async ({ page }) => {

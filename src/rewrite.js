@@ -1,4 +1,5 @@
 // Finds the known cards in a README and puts the address of a new image in the place of the broken ones.
+import { edit } from "./edit.js";
 import { findImages, hideCode } from "./images.js";
 import { LIVE } from "./live.js";
 
@@ -41,10 +42,9 @@ export function asOwn(one, owner) {
 // The pictures from here that a README already shows.
 export const ownPictures = (readme) => [...new Set(Array.from(hideCode(readme).matchAll(new RegExp(`${FOLDER}/([\\w.-]+\\.svg)`, "g")), (match) => match[1]))];
 
-// Replaces those cards and nothing else. The same card used twice is one file. "known" has the cards of a workflow written before, with their files.
-export function rewrite(readme, found, { path = "README.md", taken = [], known = new Map() } = {}) {
+// Replaces those cards and nothing else. The same card used twice is one file. "known" has the cards of a workflow written before, with their files, and "remove" the pieces to take out.
+export function rewrite(readme, found, { path = "README.md", taken = [], known = new Map(), remove = [] } = {}) {
   const files = new Map(known), used = new Set([...taken, ...known.values()]), list = new Set(), up = "../".repeat(path.split("/").length - 1);
-  let result = "", from = 0;
   const cards = found.map((one) => {
     const recipe = one.card.id + (one.query && "?" + one.query);
     if (!files.has(recipe)) {
@@ -55,23 +55,18 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
     }
     const file = files.get(recipe);
     list.add(`${file}: ${recipe}`);
-    result += readme.slice(from, one.start) + up + file;
-    from = one.end;
     return { ...one, file };
   });
-  return { readme: result + readme.slice(from), cards, list: [...list] };
+  return { ...edit(readme, [...cards.map(({ start, end, file }) => ({ start, end, text: up + file })), ...remove]), cards, list: [...list] };
 }
 
 // The other way: the same cards from another server. Only the server changes, and the user if it was asked for. A card that already uses it is left alone.
-export function move(readme, found) {
-  let result = "", from = 0;
+export function move(readme, found, remove = []) {
   const cards = found.filter((one) => LIVE[one.service.id] && LIVE[one.service.id] !== new URL(one.url).hostname);
-  for (const one of cards) {
-    const server = /^https?:\/\/[^/?#]+/i.exec(readme.slice(one.start, one.end))[0];
-    let rest = readme.slice(one.start + server.length, one.end);
-    if (one.renamed) rest = rest.replace(new RegExp(`([?&;]${one.service.user}=)[^&]*`), (all, before) => before + one.user);
-    result += readme.slice(from, one.start) + "https://" + LIVE[one.service.id] + rest;
-    from = one.end;
-  }
-  return { readme: result + readme.slice(from), cards };
+  const edits = cards.map((one) => {
+    let text = readme.slice(one.start, one.end).replace(/^https?:\/\/[^/?#]+/i, () => "https://" + LIVE[one.service.id]);
+    if (one.renamed) text = text.replace(new RegExp(`([?&;]${one.service.user}=)[^&]*`), (all, before) => before + one.user);
+    return { start: one.start, end: one.end, text };
+  });
+  return { ...edit(readme, [...edits, ...remove]), cards };
 }
