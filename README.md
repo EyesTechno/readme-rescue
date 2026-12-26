@@ -50,7 +50,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: EyesTechno/readme-rescue@0000000000000000000000000000000000000000 # v0.1.0
+      - uses: EyesTechno/readme-rescue@8aee9bf14282c01cfb2e76f1a68384c4ab8b659a # v0.1.0
         with:
           cards: |
             profile-cards/stats.svg: stats?theme=dark&show_icons=true
