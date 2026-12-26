@@ -98,6 +98,10 @@ test("a workflow written before gets only the cards it does not have", () => {
   assert.equal(addCards(before, result.list), before + "            profile-cards/stats-2.svg: stats?theme=dark\n");
   assert.equal(addCards(before, result.list.slice(0, 1)), before);
 });
+test("a line of that workflow that is only a comment is not a card", () => {
+  const now = workflow(["profile-cards/a.svg: streak"], "octocat").replace("cards: |\n", "cards: |\n            #profile-cards/stats.svg: stats\n");
+  assert.deepEqual([...readWorkflow(now).known], [["streak", "profile-cards/a.svg"]]);
+});
 test("the rest of that workflow stays the same, and only an older action is changed", () => {
   const now = workflow(["a/x.svg: stats"], "octocat"), action = /uses: (.*)/.exec(now)[1];
   const mine = now.replace(/\n$/, "\n\n      - run: echo mine # keep\n").replace("cards: |\n", "cards: |\n            # my cards\n");

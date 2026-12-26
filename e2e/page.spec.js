@@ -32,6 +32,7 @@ test.beforeEach(async ({ page }) => {
     if (path.startsWith("/users/")) return user === "oldname" ? route.fulfill({ status: 404, json: {} }) : route.fulfill({ json: { login: user, type: "User" } });
     if (!profile) return route.fulfill({ status: 404, json: {} });
     if (path.endsWith("/contents/profile-cards")) return saved ? route.fulfill({ json: saved.map((name) => ({ name })) }) : route.fulfill({ status: 404, json: {} });
+    if (path.endsWith("/contents/img")) return route.fulfill({ json: [{ name: "mine.svg" }] });
     if (path.endsWith("/profile-cards.yml")) return written ? route.fulfill({ contentType: "text/plain", body: written }) : route.fulfill({ status: 404, json: {} });
     if (route.request().headers().accept.includes("html")) return route.fulfill({ contentType: "text/html", body: profile.images.map(image).join("") });
     return route.fulfill({ json: { path: "README.md", html_url: `https://github.com/${profile.repository ?? `${user}/${user}`}/blob/main/README.md`, content: Buffer.from(profile.readme).toString("base64").replace(/.{60}/g, "$&\n") } });
@@ -132,6 +133,14 @@ test("goes on where the person left it", async ({ page }) => {
   saved = ["stats.svg", "top-langs.svg"];
   await page.goto("/?user=octocat");
   await expect(page.getByText("already has these cards")).toBeVisible();
+  await expect(page.getByText("The pictures are ready.")).toBeVisible();
+});
+
+test("finds the pictures of a workflow that saves them in another folder", async ({ page }) => {
+  written = OLD.replace("profile-cards/stats.svg", "img/mine.svg");
+  saved = ["top-langs.svg"];
+  await page.goto("/?user=octocat");
+  await page.getByRole("button", { name: "Are they ready?" }).click();
   await expect(page.getByText("The pictures are ready.")).toBeVisible();
 });
 
