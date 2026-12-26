@@ -28,11 +28,11 @@ function difference(lines, name) {
   box.append(...lines);
   return box;
 }
-// The lines of the README that are different. The new text has the same number of lines.
-function changed(before, after) {
-  const now = after.split("\n");
-  return before.split("\n").flatMap((line, i) => (line === now[i] ? [] : [mark("del", t.removed, line), mark("ins", t.added, now[i])]));
-}
+// Only the lines of the README that are different. One that is taken out has nothing after.
+const changed = (changes) => changes.flatMap(({ before, after }) => {
+  const [old, now] = [before, after].map((text) => text.split("\n").filter((line) => line.trim()));
+  return [...old.filter((line) => !now.includes(line)).map((line) => mark("del", t.removed, line)), ...now.filter((line) => !old.includes(line)).map((line) => mark("ins", t.added, line))];
+});
 // The lines that only one of the two workflows has.
 function added(before, after) {
   const [old, now] = [before.split("\n"), after.split("\n")], only = (lines, others) => lines.filter((line) => !others.includes(line));
@@ -83,32 +83,34 @@ function first(list, owner, now, known, links) {
 }
 
 // For who wants the original design, or no workflow.
-function quick({ readme }, broken, href) {
-  const { readme: result, cards } = move(readme, broken);
+function quick({ readme }, broken, remove, href) {
+  const { readme: result, cards, changes } = move(readme, broken, remove);
   if (!cards.length) return null;
   const { button, said } = copying(result, t.quickReadme, href);
   return el("details", {}, el("summary", { textContent: t.quick }), el("div", { className: "step" },
     el("p", { textContent: t.quickText }), cards.length < broken.length ? el("p", { textContent: t.quickLeft(broken.length - cards.length) }) : null,
-    difference(changed(readme, result), t.quickReadme), el("details", {}, el("summary", { textContent: t.whole }), code(result, t.quickReadme)), ...row(said, button)));
+    difference(changed(changes), t.quickReadme), el("details", {}, el("summary", { textContent: t.whole }), code(result, t.quickReadme)), ...row(said, button)));
 }
 
-// "now" is the text of the workflow in the repository, or null.
-export function steps(profile, broken, now) {
+// "now" is the text of the workflow in the repository, or null. "remove" has the pieces of the README to take out.
+export function steps(profile, broken, now, remove) {
   const { readme, path, owner, repository, branch } = profile, home = `https://github.com/${owner}/${repository}`, place = branch.split("/").map(encodeURIComponent).join("/");
   const known = now === null ? null : readWorkflow(now)?.known, taken = ownPictures(readme).map((name) => `${FOLDER}/${name}`);
-  const result = rewrite(readme, broken, { path, taken, known: known ?? undefined });
+  const result = rewrite(readme, broken, { path, taken, known: known ?? undefined, remove });
+  const edit = `${home}/edit/${place}/${encodeURI(path)}`, { button, said } = copying(result.readme, t.newReadme, edit);
+  const section = (...kids) => el("section", {}, el("h2", { id: "repair", tabIndex: -1, textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }), ...kids);
+  const last = (title, text) => el("div", { className: "step" }, el("h3", { textContent: title }), el("p", { textContent: text }), difference(changed(result.changes), t.newReadme),
+    el("details", {}, el("summary", { textContent: t.whole }), code(result.readme, t.newReadme)),
+    ...row(said, button, el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) })));
+  if (!broken.length) return section(last(t.change, t.removeText));
   const [one, open] = first(result.list, owner, now, known, { create: `${home}/new/${place}`, workflow: `${home}/edit/${place}/${PATH}` });
   const { look, answer } = waiting(profile, result.list, open);
-  const edit = `${home}/edit/${place}/${encodeURI(path)}`, { button, said } = copying(result.readme, t.newReadme, edit);
-  return el("section", {},
-    el("h2", { id: "repair", tabIndex: -1, textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }),
+  return section(
     el("div", { className: "step" }, ...one),
     el("div", { className: "step" }, el("h3", { textContent: t.two }), el("p", { textContent: t.twoText }), answer,
       el("div", { className: "buttons" }, look, runs(profile))),
-    el("div", { className: "step" }, el("h3", { textContent: t.three }), el("p", { textContent: t.threeText }), difference(changed(readme, result.readme), t.newReadme),
-      el("details", {}, el("summary", { textContent: t.whole }), code(result.readme, t.newReadme)),
-      ...row(said, button, el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) }))),
-    quick(profile, broken, edit));
+    last("3. " + t.change, remove.length ? t.threeRemove : t.threeText),
+    quick(profile, broken, remove, edit));
 }
 
 const runs = ({ owner, repository }) => link(t.runs, `https://github.com/${owner}/${repository}/actions/workflows/${PATH.split("/").at(-1)}`);

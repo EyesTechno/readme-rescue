@@ -71,7 +71,7 @@ Each line is a file and its card, with the options after `?`. If you write anoth
 
 ## What it does not do
 
-- It does not change cards that work, images it does not know, or links.
+- It does not change cards that work or links. If another image is broken, you can choose to remove it: the page never does it by itself.
 - A card that loads but shows an error counts as working, because the page cannot read it.
 - It does not count private repositories. No personal token means no private numbers, except the contributions you chose to show on your profile.
 - The cards are in English.
