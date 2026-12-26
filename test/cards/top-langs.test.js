@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import card, { languages } from "../../cards/top-langs.js";
+import card, { languages, slice } from "../../cards/top-langs.js";
 import { data, draw, texts } from "../helpers.js";
 
 const repository = (name, sizes, fork = false) => ({ name, fork, stars: 0, languages: Object.entries(sizes).map(([language, size]) => ({ name: language, color: null, size })) });
@@ -18,6 +18,21 @@ test("shows as many as asked, 5 in a list and 6 in compact", () => {
   assert.equal(draw(card).match(/%<\/text>/g).length, 5);
   assert.equal(draw(card, { layout: "compact" }).match(/%<\/text>/g).length, 6);
   assert.equal(draw(card, { langs_count: "2" }).match(/%<\/text>/g).length, 2);
+});
+test("draws a slice for each language in the donuts and the pie", () => {
+  for (const [layout, count, wide] of [["donut", 5, 350], ["donut-vertical", 6, 300], ["pie", 6, 300]]) {
+    const svg = draw(card, { layout });
+    assert.equal(svg.match(/<path d=/g).length, count, layout);
+    assert.equal(svg.match(/%<\/text>/g).length, count, layout);
+    assert.match(svg, new RegExp(`width="${wide}"`));
+    assert.doesNotMatch(draw(card, { layout, langs_count: "1" }), /NaN/);
+  }
+  assert.doesNotMatch(draw(card, { layout: "donut", hide_progress: "true" }), /<path d=/);
+});
+test("a slice goes clockwise from the top, and a whole one closes", () => {
+  assert.equal(slice(100, 100, 50, 0, 0, 0.25), "M100 100L100 50A50 50 0 0 1 135.36 64.64A50 50 0 0 1 150 100z");
+  assert.equal(slice(100, 100, 50, 0, 0, 1), "M100 50A50 50 0 0 1 100 150A50 50 0 0 1 100 50z");
+  assert.equal(slice(100, 100, 50, 30, 0, 1), "M100 50A50 50 0 0 1 100 150A50 50 0 0 1 100 50zM100 70A30 30 0 0 0 100 130A30 30 0 0 0 100 70z");
 });
 test("the shares are of the languages shown", () => {
   const total = texts(draw(card, { langs_count: "3" })).filter((one) => one.endsWith("%")).reduce((sum, one) => sum + parseFloat(one), 0);
