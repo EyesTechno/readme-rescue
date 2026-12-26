@@ -12,7 +12,7 @@ To see the page, run `npm start` and open http://localhost:8124. To test it in a
 | `services/` | One file per kind of address to replace |
 | `themes/` | The colours of the original projects |
 | `src/` | What they share, and the action |
-| `page/` | The page |
+| `page/` | The page. Its texts are in `page/texts/`, one file per language |
 | `demo/` | Cards drawn by the action. Do not edit them |
 
 There is no list of cards or services to update, so changes do not collide.
