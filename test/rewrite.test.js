@@ -137,6 +137,12 @@ test("keeps another user and says what is not used", () => {
   // The owner in capital letters is the same one.
   assert.deepEqual(find(`![](${S.replace("octocat", "OCTOCAT")})`)[0].options, {});
 });
+test("says nothing of options that the original did not read either", () => {
+  const ignored = (address) => find(`![](${address})`)[0].ignored;
+  assert.deepEqual(ignored(`${S}&layout=compact&order=2&heiht=600`), []);
+  assert.deepEqual(ignored(`${LANGUAGES}&no-frame=true&role=OWNER`), ["role"]);
+  assert.deepEqual(ignored("https://streak-stats.demolab.com/?user=octocat&count_private=true"), []);
+});
 test("an address without a user is not touched", () =>
   assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));
 

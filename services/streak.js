@@ -4,5 +4,5 @@ export default {
   card: "streak",
   user: "user",
   matches: (url) => /streak-stats/.test(url.hostname) && /^\/?$/.test(url.pathname),
-  noEffect: ["disable_animations", "type"],
+  lost: ["excludeDaysLabel"],
 };

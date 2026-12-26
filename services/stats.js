@@ -1,4 +1,4 @@
-import { isReadmeStats, noEffect } from "../src/readme-stats.js";
+import { isReadmeStats } from "../src/readme-stats.js";
 
 export default {
   id: "stats",
@@ -6,5 +6,5 @@ export default {
   card: "stats",
   user: "username",
   matches: (url) => isReadmeStats(url) && /^\/api\/?$/.test(url.pathname),
-  noEffect,
+  lost: ["role", "repo", "owner", "contribs_include_own_repos"],
 };

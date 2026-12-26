@@ -8,6 +8,6 @@ Replaces the WakaTime card of [GitHub Readme Stats](https://github.com/anuraghaz
 
 ## Options
 
-All those [the card has](../cards/wakatime.md#options). `cache_seconds`, `disable_animations`, `count_private`, `show_icons`, `icon_color`, `range` and `v` go without notice: they did not change the picture.
+All those [the card has](../cards/wakatime.md#options). Without `locale`: the page says so if an address has it. Any other option did not change the picture, so it goes without notice.
 
 The original shows every language if there is no `langs_count`. The new card shows 10. The bars have the colour of each language, not the one of the title.

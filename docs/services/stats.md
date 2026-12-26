@@ -8,4 +8,4 @@ Replaces the card of [GitHub Readme Stats](https://github.com/anuraghazra/github
 
 ## Options
 
-All those [the card has](../cards/stats.md#options). `cache_seconds`, `disable_animations` and `count_private` go without notice: they did not change the picture, or no longer did.
+All those [the card has](../cards/stats.md#options). Without `role`, `repo`, `owner` and `contribs_include_own_repos`, which only the successor has: the page says so if an address has them. Any other option did not change the picture, so it goes without notice.

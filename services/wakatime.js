@@ -1,4 +1,4 @@
-import { isReadmeStats, noEffect } from "../src/readme-stats.js";
+import { isReadmeStats } from "../src/readme-stats.js";
 
 export default {
   id: "wakatime",
@@ -11,5 +11,5 @@ export default {
     const isWakaTime = /^(wakatime\.com\/?)?$/.test(url.searchParams.get("api_domain") ?? "");
     return isReadmeStats(url) && /^\/api\/wakatime\/?$/.test(url.pathname) && isWakaTime;
   },
-  noEffect: [...noEffect, "api_domain", "show_icons", "icon_color", "range", "v"],
+  lost: ["locale"],
 };

@@ -35,7 +35,7 @@ export default {
   card: "streak", // the card that replaces it
   user: "user", // the option with the username
   matches: (url) => /streak-stats/.test(url.hostname) && url.pathname === "/",
-  noEffect: ["disable_animations"], // options that can go without telling anyone
+  lost: ["excludeDaysLabel"], // options that changed the original and the card does not have. The page says it
   site: "WakaTime", // only if the username is of another site and not of GitHub
 };
 ```

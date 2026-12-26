@@ -7,7 +7,8 @@ export const FOLDER = "profile-cards";
 
 export const sameUser = (one, other) => one.toLowerCase() === other.toLowerCase();
 
-// The options of the old address that the new card understands, and the names of the ones it does not.
+// The options of the old address that the new card understands, and the names of the ones it does not. An option that
+// the original did not read either is not one of them: nothing is lost without it.
 function readOptions(service, card, url, owner) {
   const kept = new URLSearchParams();
   const ignored = new Set();
@@ -21,7 +22,7 @@ function readOptions(service, card, url, owner) {
     if (name === service.user || kept.has(name) || isUsual) continue;
     if (isUnderstood(name, value)) {
       if (value !== "") kept.set(name, value);
-    } else if (!service.noEffect?.includes(name)) {
+    } else if (card.options.includes(name) || service.lost?.includes(name)) {
       ignored.add(name);
     }
   }
