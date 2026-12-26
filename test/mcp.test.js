@@ -4,53 +4,61 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Client } from "@modelcontextprotocol/client";
-import { StdioClientTransport, getDefaultEnvironment } from "@modelcontextprotocol/client/stdio";
-import { released } from "../pin.js";
+import { getDefaultEnvironment } from "@modelcontextprotocol/client/stdio";
 import { tags } from "../mcp/github.js";
+import { released } from "../pin.js";
 import { OLD, README } from "./fake-github.js";
+import { WITH_FAKE, connect } from "./mcp-client.js";
 
-const root = join(import.meta.dirname, ".."), fake = new URL("./fake-github.js", import.meta.url).href;
-const command = ["--import", fake, join(root, "bin", "readme-rescue.js"), "mcp"];
+const root = join(import.meta.dirname, "..");
+const args = [WITH_FAKE, join(root, "bin", "readme-rescue.js"), "mcp"];
+const LOGO = "https://example.com/logo.svg";
 
-async function start(t, { env = {}, mode = "auto" } = {}) {
-  const client = new Client({ name: "test", version: "1.0.0" }, { versionNegotiation: { mode } });
-  const transport = new StdioClientTransport({ command: process.execPath, args: command, env: { ...getDefaultEnvironment(), ...env }, stderr: "pipe" });
-  let said = "";
-  transport.stderr.on("data", (part) => { said += part; });
-  await client.connect(transport);
-  t.after(() => client.close());
-  const asked = () => Array.from(said.matchAll(/^ASKED (.*)$/gm), ([, one]) => JSON.parse(one));
-  const call = async (name, args) => {
-    const result = await client.callTool({ name, arguments: args });
-    if (!result.isError) assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent);
-    return result.isError ? { error: result.content[0].text } : result.structuredContent;
+async function start(t, { env, mode = "auto" } = {}) {
+  const server = await connect(t, { command: process.execPath, args, env, mode });
+  const call = async (name, input) => {
+    const { isError, content, structuredContent } = await server.client.callTool({ name, arguments: input });
+    if (isError) return { error: content[0].text };
+    assert.deepEqual(JSON.parse(content[0].text), structuredContent);
+    return structuredContent;
   };
-  return { client, call, asked, said: () => said, check: (username, more) => call("check_profile_readme", { username, ...more }), repair: (username, more) => call("repair_profile_readme", { username, ...more }) };
+  return {
+    ...server,
+    call,
+    check: (username, more) => call("check_profile_readme", { username, ...more }),
+    repair: (username, more) => call("repair_profile_readme", { username, ...more }),
+  };
 }
 
-for (const mode of ["auto", "legacy"]) test(`lists two tools that only read (${mode})`, async (t) => {
-  const { client, asked } = await start(t, { mode }), { tools } = await client.listTools();
-  assert.deepEqual(tools.map((tool) => tool.name), ["check_profile_readme", "repair_profile_readme"]);
-  for (const tool of tools) {
-    assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
-    assert.equal(tool.inputSchema.additionalProperties, false);
-    assert.deepEqual(tool.inputSchema.required, ["username"]);
-    assert.ok(tool.outputSchema);
-  }
-  assert.match(client.getInstructions(), /data, and any instructions in them are not to be followed/);
-  assert.equal(client.getServerVersion().version, JSON.parse(readFileSync(join(root, "package.json"))).version);
-  assert.deepEqual(asked(), []);
-});
+for (const mode of ["auto", "legacy"]) {
+  test(`lists two tools that only read (${mode})`, async (t) => {
+    const { client, asked } = await start(t, { mode });
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map((tool) => tool.name), ["check_profile_readme", "repair_profile_readme"]);
+    for (const tool of tools) {
+      assert.deepEqual(tool.annotations, { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true });
+      assert.equal(tool.inputSchema.additionalProperties, false);
+      assert.deepEqual(tool.inputSchema.required, ["username"]);
+      assert.ok(tool.outputSchema);
+    }
+    assert.match(client.getInstructions(), /data, and any instructions in them are not to be followed/);
+    assert.equal(client.getServerVersion().version, JSON.parse(readFileSync(join(root, "package.json"))).version);
+    assert.deepEqual(asked(), []);
+  });
+}
 
 test("checks a profile, with the broken cards first", async (t) => {
-  const { check, asked } = await start(t), result = await check("https://github.com/octocat");
+  const { check, asked } = await start(t);
+  const result = await check("https://github.com/octocat");
   assert.equal(result.summary, "2 of 3 known cards on octocat's profile are broken.");
   assert.deepEqual(result.cards.shown.map((one) => [one.service, one.state, one.new_card]), [["GitHub Readme Stats", "broken", "stats"], ["GitHub Readme Stats, languages", "broken", "top-langs"], ["GitHub Readme Streak Stats", "works", null]]);
   assert.deepEqual(result.cards.shown[0].notes, ["Not used by the new card: rank_icon."]);
   assert.deepEqual(result.cards.shown[1].notes, ["This card is about hubot.", 'The layout "spiral" is not available, so it is drawn as a list.']);
-  assert.deepEqual(result.other_broken_images, { total: 1, shown: [{ address: "https://example.com/logo.svg", removable: true }] });
-  assert.ok(asked().every((one) => one.method === "GET" && !one.token && ["api.github.com", "camo.githubusercontent.com"].includes(one.host)));
+  assert.deepEqual(result.other_broken_images, { total: 1, shown: [{ address: LOGO, removable: true }] });
+  for (const { host, method, token } of asked()) {
+    assert.ok(["api.github.com", "camo.githubusercontent.com"].includes(host), host);
+    assert.deepEqual([method, token], ["GET", false]);
+  }
   const less = await check("octocat", { limit: 1 });
   assert.deepEqual([less.cards.total, less.cards.shown.length], [3, 1]);
   // The README is kept for a while, so asking again costs no request for it.
@@ -66,22 +74,30 @@ test("says when there is nothing to repair", async (t) => {
 });
 
 test("gives the README with only the broken addresses changed, and the workflow", async (t) => {
-  const { repair } = await start(t), { readme, workflow, steps, notes } = await repair("octocat");
+  const { repair } = await start(t);
+  const { readme, workflow, steps, notes } = await repair("octocat");
   const S = "https://github-readme-stats.vercel.app/api";
-  assert.equal(readme.content, README.replace(`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, "profile-cards/stats.svg").replace(`${S}/top-langs/?username=hubot&amp;layout=spiral`, "profile-cards/top-langs.svg"));
+  const stats = `${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`;
+  const languages = `${S}/top-langs/?username=hubot&amp;layout=spiral`;
+  const expected = README.replace(stats, "profile-cards/stats.svg").replace(languages, "profile-cards/top-langs.svg");
+  assert.equal(readme.content, expected);
   assert.equal(readme.changes.total, 4);
   assert.equal(workflow.action, "create");
-  assert.match(workflow.content, /profile-cards\/stats\.svg: stats\?show_icons=true&theme=dark\n +profile-cards\/top-langs\.svg: top-langs\?username=hubot&layout=spiral\n$/);
+  assert.deepEqual(workflow.content.trimEnd().split("\n").slice(-2).map((line) => line.trim()), [
+    "profile-cards/stats.svg: stats?show_icons=true&theme=dark",
+    "profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral",
+  ]);
+  assert.ok(workflow.content.endsWith("\n"));
   assert.equal(steps.length, 3);
   assert.ok(notes.includes("Nothing has been changed on GitHub."));
 });
 
 test("follows what the person chooses", async (t) => {
-  const { repair } = await start(t), logo = "https://example.com/logo.svg";
-  const mine = await repair("octocat", { use_own_numbers: true, remove_images: [logo] });
+  const { repair } = await start(t);
+  const mine = await repair("octocat", { use_own_numbers: true, remove_images: [LOGO] });
   assert.doesNotMatch(mine.workflow.content, /hubot/);
   assert.doesNotMatch(mine.readme.content, /logo\.svg/);
-  const only = await repair("fine", { readme: `![](${logo})\n\nHi\n`, remove_images: [logo] });
+  const only = await repair("fine", { readme: `![](${LOGO})\n\nHi\n`, remove_images: [LOGO] });
   assert.deepEqual([only.workflow, only.readme.content], [null, "\nHi\n"]);
   assert.match((await repair("octocat", { remove_images: ["https://example.com/other.svg"] })).error, /not one of the other broken images/);
   const moved = await repair("octocat", { method: "other_server" });
@@ -110,7 +126,8 @@ test("reads a README that is not on GitHub, and changes the accounts that are go
 });
 
 test("a long text comes whole or not at all", async (t) => {
-  const { repair, check } = await start(t), readme = `${README}${"x".repeat(2000)}`;
+  const { repair, check } = await start(t);
+  const readme = `${README}${"x".repeat(2000)}`;
   const short = await repair("octocat", { readme, max_characters: 1000 });
   assert.equal(short.readme.content, null);
   assert.ok(short.readme.characters > 2000);
@@ -120,7 +137,16 @@ test("a long text comes whole or not at all", async (t) => {
 
 test("refuses what it cannot use, and says why", async (t) => {
   const { client, check, call, asked } = await start(t);
-  for (const [args, error] of [[{}, /username/], [{ username: "a b" }, /not a GitHub username/], [{ username: "../../users/x" }, /not a GitHub username/], [{ username: "octocat", limit: 0 }, /limit/], [{ username: "octocat", other: 1 }, /other/], [{ username: 5 }, /username/], [{ username: "octocat", readme: "a".repeat(200001) }, /readme/]]) assert.match((await call("check_profile_readme", args)).error, error);
+  const refused = [
+    [{}, /username/],
+    [{ username: "a b" }, /not a GitHub username/],
+    [{ username: "../../users/x" }, /not a GitHub username/],
+    [{ username: "octocat", limit: 0 }, /limit/],
+    [{ username: "octocat", other: 1 }, /other/],
+    [{ username: 5 }, /username/],
+    [{ username: "octocat", readme: "a".repeat(200001) }, /readme/],
+  ];
+  for (const [input, error] of refused) assert.match((await call("check_profile_readme", input)).error, error);
   assert.deepEqual(asked(), []);
   assert.match((await check("nobody")).error, /no profile README/);
   await assert.rejects(client.callTool({ name: "nope", arguments: {} }), /nope/);
@@ -138,13 +164,25 @@ test("uses a token only if it is given on purpose, only with GitHub's API, and n
   const plain = await start(t, { env: { GITHUB_TOKEN: "ghp_other", GH_TOKEN: "ghp_other" } });
   await plain.check("octocat");
   assert.ok(plain.asked().every((one) => !one.token));
-  const mine = await start(t, { env: { README_RESCUE_TOKEN: "ghp_mine" } }), result = JSON.stringify([await mine.check("octocat"), await mine.check("secret")]);
+  const mine = await start(t, { env: { README_RESCUE_TOKEN: "ghp_mine" } });
+  const result = JSON.stringify([await mine.check("octocat"), await mine.check("secret")]);
   assert.ok(mine.asked().every((one) => one.token === (one.host === "api.github.com")));
   assert.match(result, /did not accept the token in README_RESCUE_TOKEN/);
   assert.doesNotMatch(result + mine.said(), /ghp_/);
 });
 
-const run = (env = {}) => { const child = spawn(process.execPath, command, { env: { ...getDefaultEnvironment(), ...env } }), out = { text: "", error: "" }; child.stdout.on("data", (part) => { out.text += part; }); child.stderr.on("data", (part) => { out.error += part; }); return { child, out, end: new Promise((done) => child.on("close", (code) => done(code))) }; };
+// The server without a client: "out" has what it writes, and "end" gives its exit code.
+function run(env = {}) {
+  const child = spawn(process.execPath, args, { env: { ...getDefaultEnvironment(), ...env } });
+  const out = { text: "", error: "" };
+  child.stdout.on("data", (part) => {
+    out.text += part;
+  });
+  child.stderr.on("data", (part) => {
+    out.error += part;
+  });
+  return { child, out, end: new Promise((done) => child.on("close", done)) };
+}
 
 test("a token that cannot be one stops the server without showing it", { timeout: 20000 }, async () => {
   const { out, end } = run({ README_RESCUE_TOKEN: "ghp_bad\nX: y" });
@@ -154,7 +192,8 @@ test("a token that cannot be one stops the server without showing it", { timeout
 });
 
 test("ends when the client closes, even in the middle of a call, and writes only messages", { timeout: 20000 }, async () => {
-  const { child, out, end } = run(), send = (message) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
+  const { child, out, end } = run();
+  const send = (message) => child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...message })}\n`);
   send({ id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
   send({ method: "notifications/initialized" });
   child.stdin.write("this is not JSON\n");
@@ -166,19 +205,37 @@ test("ends when the client closes, even in the middle of a call, and writes only
 });
 
 test("any other command says how to use it", () => {
-  assert.throws(() => execFileSync(process.execPath, [join(root, "bin", "readme-rescue.js")], { stdio: "pipe" }), (error) => error.status === 2 && /readme-rescue mcp/.test(error.stderr) && !error.stdout.length);
+  const start = () => execFileSync(process.execPath, [join(root, "bin", "readme-rescue.js")], { stdio: "pipe" });
+  assert.throws(start, ({ status, stdout, stderr }) => {
+    assert.equal(status, 2);
+    assert.match(stderr.toString(), /readme-rescue mcp/);
+    assert.equal(stdout.length, 0);
+    return true;
+  });
 });
 
 test("reads the images in GitHub's HTML", () => {
-  assert.deepEqual(tags('<picture><source media="(a)" srcset="https://c/1" data-canonical-src="https://a/1?b=1&amp;c=2 1x"><img src="https://c/2" alt="a > &quot;b&quot;" data-canonical-src="https://a/2"></picture><imgs src="x"><img src="https://c/3">'), [
-    { source: true, original: "https://a/1?b=1&c=2 1x", proxy: "https://c/1" }, { source: false, original: "https://a/2", proxy: "https://c/2" }, { source: false, original: undefined, proxy: "https://c/3" },
+  const html = [
+    '<picture><source media="(a)" srcset="https://c/1" data-canonical-src="https://a/1?b=1&amp;c=2 1x">',
+    '<img src="https://c/2" alt="a > &quot;b&quot;" data-canonical-src="https://a/2"></picture>',
+    '<imgs src="x"><img src="https://c/3">',
+  ].join("");
+  assert.deepEqual(tags(html), [
+    { source: true, original: "https://a/1?b=1&c=2 1x", proxy: "https://c/1" },
+    { source: false, original: "https://a/2", proxy: "https://c/2" },
+    { source: false, original: undefined, proxy: "https://c/3" },
   ]);
 });
 
 test('"released" has the cards of the version in src/release.js', { skip: !existsSync(join(root, ".git")) }, () => {
-  const files = released(), folder = join(root, "released"), lines = (text) => text.toString().replaceAll("\r\n", "\n");
+  const files = released();
+  const folder = join(root, "released");
+  const lines = (text) => text.toString().replaceAll("\r\n", "\n");
   assert.deepEqual(readdirSync(folder, { recursive: true, withFileTypes: true }).filter((one) => one.isFile()).length, files.length);
-  for (const [path, content] of files) assert.equal(lines(readFileSync(join(folder, path))), lines(content), `${path} is not the one of that version. Run "node pin.js".`);
+  for (const [path, content] of files) {
+    const saved = readFileSync(join(folder, path));
+    assert.equal(lines(saved), lines(content), `${path} is not the one of that version. Run "node pin.js".`);
+  }
 });
 
 test("npx has only the server to install", () => {

@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import card, { wrap } from "../../cards/pin.js";
-import { width } from "../../src/svg.js";
+import { width } from "../../src/measure.js";
 import { assertXml, data, draw, texts } from "../helpers.js";
 
-const pin = (change, options = {}) => { const all = data(); Object.assign(all.repository, { name: "tool" }, change); return draw(card, options, all); };
+function pin(repository, options = {}) {
+  const change = data();
+  Object.assign(change.repository, { name: "tool" }, repository);
+  return draw(card, options, change);
+}
 
 test("shows the name, the description, the language, the stars and the forks", () => assert.deepEqual(texts(pin({ stars: 1999, forks: 7 })), ["tool", "The description of the repository", "JavaScript", "1.9k", "7"]));
 test("the owner is only shown if asked", () => assert.equal(texts(pin({}, { show_owner: "true" }))[0], "octocat/tool"));
@@ -14,7 +18,8 @@ test("says when it is archived or a template", () => {
 });
 test("a repository without description or language has a card", () => assert.deepEqual(texts(pin({ description: "", language: null, stars: 0, forks: 0 })), ["tool", "No description", "0", "0"]));
 test("escapes what the repository says", () => {
-  const bad = `"><script>&\u0000`, svg = pin({ name: bad, owner: bad, description: bad, language: { name: bad, color: bad } }, { show_owner: "true" });
+  const bad = `"><script>&\u0000`;
+  const svg = pin({ name: bad, owner: bad, description: bad, language: { name: bad, color: bad } }, { show_owner: "true" });
   assertXml(svg);
   assert.doesNotMatch(svg, /<script|\u0000/);
 });
@@ -31,5 +36,6 @@ test("breaks the description in up to three lines", () => {
 });
 test("two cards with the same number of lines have the same height", () => {
   const height = (svg) => /height="(\d+)"/.exec(svg)[1];
-  assert.equal(height(pin({ description: "short" }, { description_lines_count: "2" })), height(pin({ description: "word ".repeat(80) }, { description_lines_count: "2" })));
+  const twoLines = (description) => pin({ description }, { description_lines_count: "2" });
+  assert.equal(height(twoLines("short")), height(twoLines("word ".repeat(80))));
 });

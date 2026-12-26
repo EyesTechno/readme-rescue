@@ -1,16 +1,20 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { load } from "../src/load.js";
-import { findImages, hideCode } from "../src/images.js";
-import { asOwn, canBeOwn, findCards, move, ownPictures, rewrite } from "../src/rewrite.js";
 import { readCardList } from "../src/card-list.js";
+import { findImages, hideCode } from "../src/images.js";
+import { LIVE } from "../src/live.js";
+import { load } from "../src/load.js";
+import { asOwn, canBeOwn, findCards, move, ownPictures, rewrite } from "../src/rewrite.js";
 import { addCards, readWorkflow, workflow } from "../src/workflow.js";
 
-const cards = await load("cards"), services = await load("services"), S = "https://github-readme-stats.vercel.app/api?username=octocat";
+const cards = await load("cards");
+const services = await load("services");
+const S = "https://github-readme-stats.vercel.app/api?username=octocat";
+const LANGUAGES = S.replace("api?", "api/top-langs/?");
 const urls = (text) => findImages(text).map((one) => one.url);
 const find = (text, owner = "octocat") => findCards(text, { services, cards, owner });
-const change = (text, options) => { const all = find(text); return rewrite(text, all, options); };
+const change = (text, options) => rewrite(text, find(text), options);
 
 test("finds the images of Markdown and HTML", () => {
   assert.deepEqual(urls("![a](https://a.b/1)"), ["https://a.b/1"]);
@@ -42,14 +46,25 @@ test("hiding code keeps the length and the lines", () => {
 });
 test("large and strange texts do not take long", () => {
   const start = performance.now();
-  for (const text of ["[".repeat(50000), "![](".repeat(20000), "`".repeat(50000), "` a ".repeat(20000), "<img ".repeat(20000), "<!--".repeat(20000), "](https://a.b/".repeat(8000)]) findImages(text);
+  for (const part of ["[", "`"]) findImages(part.repeat(50000));
+  for (const part of ["![](", "` a ", "<img ", "<!--"]) findImages(part.repeat(20000));
+  findImages("](https://a.b/".repeat(8000));
   assert.ok(performance.now() - start < 4000, `${performance.now() - start} ms`);
 });
 
 test("only the addresses change, byte for byte", () => {
-  const text = `\ufeff# Hi 👋\r\n\r\n[![Stats](${S}&show_icons=true&theme=dark)](https://github.com/octocat)  \r\n<img height="180" src="${S.replace("api?", "api/top-langs/?")}&amp;layout=compact" >\n![mine](https://example.com/cat.png)\n<!-- ![](${S}) -->\n\tend`;
+  const text = [
+    "\ufeff# Hi 👋\r\n\r\n",
+    `[![Stats](${S}&show_icons=true&theme=dark)](https://github.com/octocat)  \r\n`,
+    `<img height="180" src="${LANGUAGES}&amp;layout=compact" >\n`,
+    "![mine](https://example.com/cat.png)\n",
+    `<!-- ![](${S}) -->\n\tend`,
+  ].join("");
   const result = change(text);
-  assert.equal(result.readme, text.replace(`${S}&show_icons=true&theme=dark`, "profile-cards/stats.svg").replace(`${S.replace("api?", "api/top-langs/?")}&amp;layout=compact`, "profile-cards/top-langs.svg"));
+  const expected = text
+    .replace(`${S}&show_icons=true&theme=dark`, "profile-cards/stats.svg")
+    .replace(`${LANGUAGES}&amp;layout=compact`, "profile-cards/top-langs.svg");
+  assert.equal(result.readme, expected);
   assert.deepEqual(result.list, ["profile-cards/stats.svg: stats?show_icons=true&theme=dark", "profile-cards/top-langs.svg: top-langs?layout=compact"]);
 });
 test("a README without known cards is not changed", () => assert.equal(change("![](https://example.com/a.svg)").readme, "![](https://example.com/a.svg)"));
@@ -64,7 +79,8 @@ test("a card for only the light or the dark mode stays so", () => {
   assert.deepEqual(list, ["profile-cards/stats.svg: stats?theme=dark", "profile-cards/stats-2.svg: stats"]);
 });
 test("only the cards it gets are replaced", () => {
-  const text = `![](${S}) ![](${S}&theme=dark)`, [, second] = find(text);
+  const text = `![](${S}) ![](${S}&theme=dark)`;
+  const [, second] = find(text);
   assert.equal(rewrite(text, [second]).readme, `![](${S}) ![](profile-cards/stats.svg)`);
 });
 test("names in use are left alone, and a README in a folder looks one up", () => {
@@ -75,13 +91,15 @@ test("keeps another user and says what is not used", () => {
   assert.deepEqual([one.user, one.options, one.ignored], ["octocat", { username: "octocat", theme: "dark" }, ["rank_icon"]]);
   const [other] = find(`![](${S}&rank_icon=percentile)`);
   assert.deepEqual([other.options, other.ignored], [{ rank_icon: "percentile" }, []]);
-  assert.deepEqual(find(`![](${S.toUpperCase().replace("HTTPS://GITHUB-README-STATS.VERCEL.APP/API?USERNAME", "https://github-readme-stats.vercel.app/api?username")})`)[0].options, {});
+  // The owner in capital letters is the same one.
+  assert.deepEqual(find(`![](${S.replace("octocat", "OCTOCAT")})`)[0].options, {});
 });
 test("an address without a user is not touched", () => assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));
 
 test("the workflow gives the action the same cards, whatever the options say", () => {
   const nasty = encodeURIComponent('a"\n  run: ${{ github.token }} # x');
-  const { list } = change(`![](${S}&custom_title=${nasty})`), file = workflow(list, "octocat");
+  const { list } = change(`![](${S}&custom_title=${nasty})`);
+  const file = workflow(list, "octocat");
   assert.doesNotMatch(file, /\$\{\{/);
   const [one] = readCardList(file.split("cards: |\n")[1], cards);
   assert.equal(one.options.custom_title, 'a"\n  run: ${{ github.token }} # x');
@@ -95,8 +113,10 @@ test("the workflow in the README is the one the page writes", async () => {
 });
 
 test("a workflow written before gets only the cards it does not have", () => {
-  const before = workflow(["profile-cards/stats.svg: stats", "profile-cards/streak.svg: streak"], "octocat"), { known } = readWorkflow(before);
-  const text = `![](${S}) ![](${S}&theme=dark)`, result = rewrite(text, find(text), { known });
+  const before = workflow(["profile-cards/stats.svg: stats", "profile-cards/streak.svg: streak"], "octocat");
+  const { known } = readWorkflow(before);
+  const text = `![](${S}) ![](${S}&theme=dark)`;
+  const result = rewrite(text, find(text), { known });
   assert.equal(result.readme, "![](profile-cards/stats.svg) ![](profile-cards/stats-2.svg)");
   assert.deepEqual(result.list, ["profile-cards/stats.svg: stats", "profile-cards/stats-2.svg: stats?theme=dark"]);
   assert.equal(addCards(before, result.list), before + "            profile-cards/stats-2.svg: stats?theme=dark\n");
@@ -107,9 +127,11 @@ test("a line of that workflow that is only a comment is not a card", () => {
   assert.deepEqual([...readWorkflow(now).known], [["streak", "profile-cards/a.svg"]]);
 });
 test("the rest of that workflow stays the same, and only an older action is changed", () => {
-  const now = workflow(["a/x.svg: stats"], "octocat"), action = /uses: (.*)/.exec(now)[1];
+  const now = workflow(["a/x.svg: stats"], "octocat");
+  const action = /uses: (.*)/.exec(now)[1];
   const mine = now.replace(/\n$/, "\n\n      - run: echo mine # keep\n").replace("cards: |\n", "cards: |\n            # my cards\n");
-  const line = "profile-cards/streak.svg: streak", expected = mine.replace("x.svg: stats\n", `x.svg: stats\n            ${line}\n`);
+  const line = "profile-cards/streak.svg: streak";
+  const expected = mine.replace("x.svg: stats\n", `x.svg: stats\n            ${line}\n`);
   assert.equal(addCards(mine, [line]), expected);
   assert.equal(addCards(mine.replaceAll("\n", "\r\n"), [line]), expected.replaceAll("\n", "\r\n"));
   assert.equal(addCards(now.trimEnd(), [line]), `${now}            ${line}`);
@@ -130,16 +152,23 @@ test("the quick way changes only the server", () => {
   assert.equal(readme, text.replace("github-readme-stats.vercel.app", "github-stats-extended.vercel.app").replace("my-streak-stats.vercel.app", "streak-stats.demolab.com"));
   assert.equal(changed.length, 2);
 });
-test("the quick way only goes to addresses that the page knows", async () => {
-  const { LIVE } = await import("../src/live.js");
+test("the quick way only goes to addresses that the page knows", () => {
+  const paths = {
+    stats: "/api",
+    "top-langs": "/api/top-langs",
+    pin: "/api/pin",
+    wakatime: "/api/wakatime",
+    "activity-graph": "/graph",
+  };
   for (const [id, host] of Object.entries(LIVE)) {
-    const path = { stats: "/api", "top-langs": "/api/top-langs", pin: "/api/pin", wakatime: "/api/wakatime", "activity-graph": "/graph" }[id] ?? "/";
-    assert.equal(services.find((one) => one.matches(new URL(`https://${host}${path}?username=a&user=a&repo=b`)))?.id, id);
+    const address = new URL(`https://${host}${paths[id] ?? "/"}?username=a&user=a&repo=b`);
+    assert.equal(services.find((service) => service.matches(address))?.id, id);
   }
 });
 
 test("a card of somebody else can show the numbers of the owner", () => {
-  const text = `![](${S}&theme=dark) <img src="https://streak-copy-streak-stats.vercel.app/?theme=dark&amp;user=octocat&amp;a=b">`, all = find(text, "hubot");
+  const text = `![](${S}&theme=dark) <img src="https://streak-copy-streak-stats.vercel.app/?theme=dark&amp;user=octocat&amp;a=b">`;
+  const all = find(text, "hubot");
   assert.deepEqual(all.map((one) => canBeOwn(one, "hubot")), [true, true]);
   assert.equal(canBeOwn(all[0], "OctoCat"), false);
   const own = all.map((one) => asOwn(one, "hubot"));

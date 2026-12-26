@@ -1,13 +1,21 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { behind, color, contrast, hex, legible } from "../src/color.js";
-import { background, bytes, fit, palette, short, width } from "../src/svg.js";
+import { fit, width } from "../src/measure.js";
+import { bytes, short } from "../src/numbers.js";
+import { background, palette } from "../src/palette.js";
 import * as activity from "../themes/activity-graph.js";
 import * as stats from "../themes/readme-stats.js";
 import * as streak from "../themes/streak.js";
 import * as trophies from "../themes/trophies.js";
 
-const roles = { background: { option: "bg_color" }, border: { option: "border_color" }, title: { option: "title_color", text: true, usual: "title" }, text: { option: "text_color", text: true, theme: "text" }, dates: { option: "x", usual: "muted", text: true } };
+const roles = {
+  background: { option: "bg_color" },
+  border: { option: "border_color" },
+  title: { option: "title_color", text: true, usual: "title" },
+  text: { option: "text_color", text: true, theme: "text" },
+  dates: { option: "x", usual: "muted", text: true },
+};
 
 test("reads colours and refuses the rest", () => {
   assert.deepEqual(color("#fff"), [255, 255, 255, 1]);
@@ -17,16 +25,34 @@ test("reads colours and refuses the rest", () => {
   assert.equal(background("35,fff,000").stops.length, 2);
   for (const bad of ["35,fff", "a,fff,000", "35,fff,<b>"]) assert.equal(background(bad), null);
 });
-for (const [name, themes] of Object.entries({ stats, streak, trophies, activity })) test(`every theme of ${name} can be read`, () => {
-  for (const [theme, values] of Object.entries(themes.themes)) {
-    assert.equal(values.split(" ").length, themes.roles.length, theme);
-    for (const set of palette({ theme }, { themes, roles })) {
-      const under = behind(set.background.stops), clear = set.background.stops.some((one) => one[3] <= 0.95), several = set.background.stops.length > 1;
-      // With two backgrounds behind, no colour reaches 4.5 on both. A gradient can have both light and dark ends.
-      for (const role of ["title", "text", "dates"]) for (const one of under) assert.ok(contrast(set[role], one) >= (several ? 1.9 : clear ? 4.2 : 4.5), `${theme} ${role} ${contrast(set[role], one)}`);
+
+// How much a text has to stand out. With two backgrounds behind, no colour reaches 4.5 on both, and a gradient can
+// have both light and dark ends.
+function leastContrast({ stops }) {
+  if (stops.length > 1) return 1.9;
+  const isClear = stops.some(([, , , opacity]) => opacity <= 0.95);
+  return isClear ? 4.2 : 4.5;
+}
+
+function assertLegible(set, theme) {
+  const least = leastContrast(set.background);
+  for (const role of ["title", "text", "dates"]) {
+    for (const under of behind(set.background.stops)) {
+      const reached = contrast(set[role], under);
+      assert.ok(reached >= least, `${theme} ${role} ${reached}`);
     }
   }
-});
+}
+
+for (const [name, themes] of Object.entries({ stats, streak, trophies, activity })) {
+  test(`every theme of ${name} can be read`, () => {
+    for (const [theme, values] of Object.entries(themes.themes)) {
+      assert.equal(values.split(" ").length, themes.roles.length, theme);
+      for (const set of palette({ theme }, { themes, roles })) assertLegible(set, theme);
+    }
+  });
+}
+
 test("the usual colours can be read in light and in dark", () => {
   const sets = palette({}, { themes: stats, roles });
   assert.equal(sets.length, 2);

@@ -1,47 +1,101 @@
-import { fit, frame, full, heading, number, owner, palette, possessive, round, short, text, width, yes } from "../src/svg.js";
+import { icon } from "../src/icons.js";
+import { fit, widest } from "../src/measure.js";
+import { full, short } from "../src/numbers.js";
+import { number, yes } from "../src/options.js";
+import { palette } from "../src/palette.js";
+import { MARGIN, boxOptions, hasTitle, iconRole, roles as shared, titleLine } from "../src/readme-stats-card.js";
+import { frame, text } from "../src/svg.js";
+import { owner, possessive } from "../src/words.js";
 import * as themes from "../themes/readme-stats.js";
 
-const roles = {
-  background: { option: "bg_color" }, border: { option: "border_color" },
-  title: { option: "title_color", text: true }, text: { option: "text_color", text: true }, icon: { option: "icon_color", usual: "accent" },
-};
-// Drawn on a square of 16.
-const STAR = '<path d="M8 1.6l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.5l-4 2.2.9-4.4L1.6 6.2l4.5-.5z"/>';
+const roles = { ...shared, ...iconRole };
 
-// Those with more stars go first, or those with more commits. The names decide the rest, so the order is always the same.
+const WIDTH = 495;
+const RIGHT = WIDTH - MARGIN;
+const GAP = 16;
+const MOST = 50;
+
+const isAllYears = (options) => yes(options.combine_all_yearly_contributions);
+const fullName = ({ owner, name }) => `${owner}/${name}`;
+
+// Those with more stars go first, or those with more commits. The names decide the rest, so the order is always the
+// same.
 export function choose({ user, contributed }, options) {
-  const all = yes(options.combine_all_yearly_contributions), by = options.order_by === "contributions" ? ["commits", "stars"] : ["stars", "commits"];
-  // As in the original, the account's own repositories only count with all the years.
-  return contributed.filter((one) => all || one.owner.toLowerCase() !== user.login.toLowerCase())
-    .sort((a, b) => b[by[0]] - a[by[0]] || b[by[1]] - a[by[1]] || (`${a.owner}/${a.name}` < `${b.owner}/${b.name}` ? -1 : 1))
-    .slice(0, Math.round(number(options.limit, 10, 0, 50)) || 50);
+  const [first, second] = options.order_by === "contributions" ? ["commits", "stars"] : ["stars", "commits"];
+  const byNumbers = (a, b) => b[first] - a[first] || b[second] - a[second] || (fullName(a) < fullName(b) ? -1 : 1);
+  const isOwn = (one) => one.owner.toLowerCase() === user.login.toLowerCase();
+  // As in the original, the account's own repositories only count with all the years, and 0 is no limit.
+  return contributed
+    .filter((one) => isAllYears(options) || !isOwn(one))
+    .sort(byNumbers)
+    .slice(0, Math.round(number(options.limit, 10, 0, MOST)) || MOST);
 }
+
+const toRow = (one) => ({
+  name: fullName(one),
+  stars: short(one.stars),
+  allStars: full(one.stars),
+  commits: `${full(one.commits)} ${one.commits === 1 ? "commit" : "commits"}`,
+});
 
 export default {
   id: "contributed",
   name: "Top contributed repositories",
-  options: ["theme", "title_color", "text_color", "icon_color", "border_color", "bg_color", "limit", "combine_all_yearly_contributions", "order_by", "hide_title", "custom_title", "hide_border", "border_radius", "line_height"],
-  needs: (options) => [yes(options.combine_all_yearly_contributions) ? "contributed:all" : "contributed"],
+  options: [
+    "theme",
+    "title_color",
+    "text_color",
+    "icon_color",
+    "border_color",
+    "bg_color",
+    "limit",
+    "combine_all_yearly_contributions",
+    "order_by",
+    "hide_title",
+    "custom_title",
+    "hide_border",
+    "border_radius",
+    "line_height",
+  ],
+  needs: (options) => [isAllYears(options) ? "contributed:all" : "contributed"],
 
   render(data, options) {
-    const wide = 495, right = wide - 25, titled = !yes(options.hide_title), line = number(options.line_height, 28, 18, 60), top = titled ? 66 : 36;
-    const rows = choose(data, options).map((one) => ({ name: `${one.owner}/${one.name}`, stars: short(one.stars), said: full(one.stars), commits: `${full(one.commits)} ${one.commits === 1 ? "commit" : "commits"}` }));
-    const title = options.custom_title || `${possessive(owner(data.user))} top contributed repositories${yes(options.combine_all_yearly_contributions) ? "" : ", last year"}`, body = titled ? [heading(title, 25, 35, wide - 50)] : [];
+    const rows = choose(data, options).map(toRow);
+    const when = isAllYears(options) ? "" : ", last year";
+    const title = options.custom_title || `${possessive(owner(data.user))} top contributed repositories${when}`;
+    const none = isAllYears(options)
+      ? "No commits in public repositories yet"
+      : "No commits in repositories of other people in the last year";
+
     // The columns are as wide as their widest text.
-    const [stars, commits] = ["stars", "commits"].map((key) => rows.reduce((most, one) => Math.max(most, width(one[key], 13)), 0)), star = right - stars - 22, count = star - 16;
-    rows.forEach((one, i) => {
-      const y = top + i * line;
+    const columnOf = (key) => widest(rows.map((row) => row[key]), 13);
+    const starX = RIGHT - columnOf("stars") - 22;
+    const commitsX = starX - GAP;
+    const nameRoom = commitsX - columnOf("commits") - GAP - MARGIN;
+
+    const titled = hasTitle(options);
+    const first = titled ? 66 : 36;
+    const line = number(options.line_height, 28, 18, 60);
+    const body = titled ? [titleLine(title, WIDTH)] : [];
+    rows.forEach((row, i) => {
+      const y = first + i * line;
       body.push(
-        text("text", 25, y, 14, fit(one.name, 14, count - commits - 16 - 25, true), { bold: true }), text("text", count, y, 13, one.commits, { anchor: "end" }),
-        `<g class="icon-line" fill="none" stroke-width="1.5" transform="translate(${round(star)} ${round(y - 12.5)})">${STAR}</g>`, text("text", right, y, 13, one.stars, { anchor: "end" }),
+        text("text", MARGIN, y, 14, fit(row.name, 14, nameRoom, true), { bold: true }),
+        text("text", commitsX, y, 13, row.commits, { anchor: "end" }),
+        icon("star", starX, y - 12.5),
+        text("text", RIGHT, y, 13, row.stars, { anchor: "end" }),
       );
     });
-    const none = yes(options.combine_all_yearly_contributions) ? "No commits in public repositories yet" : "No commits in repositories of other people in the last year";
-    if (!rows.length) body.push(text("text", 25, top, 14, none));
+    if (!rows.length) body.push(text("text", MARGIN, first, 14, none));
+
     return frame({
-      width: wide, height: Math.round(top + Math.max(0, rows.length - 1) * line + 24), title, sets: palette(options, { themes, roles }), body: body.join("\n"),
-      border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 50),
-      description: rows.map((one) => `${one.name}: ${one.commits}, ${one.said} stars`).join(". ") || none,
+      width: WIDTH,
+      height: Math.round(first + Math.max(0, rows.length - 1) * line + 24),
+      title,
+      sets: palette(options, { themes, roles }),
+      body,
+      description: rows.map((row) => `${row.name}: ${row.commits}, ${row.allStars} stars`).join(". ") || none,
+      ...boxOptions(options),
     });
   },
 };

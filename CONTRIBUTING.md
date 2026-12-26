@@ -13,7 +13,7 @@ To see the page, run `npm start` and open http://localhost:8124. To test it in a
 | `themes/` | The colours of the original projects |
 | `src/` | What they share, and the action |
 | `page/` | The page. Its texts are in `page/texts/`, one file per language |
-| `mcp/` | The MCP server. `src/profile.js` and `src/rescue.js` have what it shares with the page |
+| `mcp/` | The MCP server. `src/profile.js`, `src/rescue.js` and `src/notes.js` have what it shares with the page |
 | `released/` | The cards of the version that new workflows use. Do not edit them: `node pin.js` writes them |
 | `demo/` | Cards drawn by the action. Do not edit them |
 
@@ -52,7 +52,7 @@ export default {
 };
 ```
 
-`src/github.js` shows what is in `data`. `src/svg.js` has the frame, the colours and the texts.
+`src/account.js` shows what is in `data`. `src/svg.js` has the frame and the texts, and `src/palette.js` the colours.
 
 - The same numbers always give the same file. Do not use the current time or random values, only `now`.
 - Texts go through `text` or `escape`. The name and the options can have anything.

@@ -1,35 +1,70 @@
 // Says which images of a profile are broken, and what to change to repair it.
 import { removal } from "./edit.js";
 import { findImages } from "./images.js";
-import { asOwn, canBeOwn, findCards, ownPictures, rewrite, FOLDER } from "./rewrite.js";
 import { same } from "./profile.js";
+import { FOLDER, asOwn, canBeOwn, findCards, ownPictures, rewrite } from "./rewrite.js";
 import { addCards, readWorkflow, workflow } from "./workflow.js";
 
-const shown = (one) => same(one.seen ?? one.url);
+const AT_ONCE = 6;
 
-// "check" says if an address works, is broken or gave no answer. "progress" is told each one, and if "stopped" says so, the answer is null.
-export async function examine({ owner, readme, images }, { services, cards, check, isUser, progress = () => {}, stopped = () => false }) {
-  // Only what GitHub really shows as an image counts.
-  let found = findCards(readme, { services, cards, owner }).filter((one) => one.card && images.has(shown(one)));
-  const states = new Map(), list = [...images];
+// The address of an image as GitHub asks for it.
+const shown = ({ seen, url }) => same(seen ?? url);
+
+// Checks every image, a few at the same time. Gives a map from each address to its state.
+async function checkAll(images, { check, progress, stopped }) {
+  const states = new Map();
+  const waiting = [...images];
   let done = 0;
-  progress(0, list.length);
-  await Promise.all(Array.from({ length: 6 }, async () => {
-    for (let one = list.shift(); one; one = list.shift()) {
-      const [address, proxy] = one;
+  const work = async () => {
+    while (waiting.length) {
+      const [address, proxy] = waiting.shift();
       states.set(address, await check(proxy));
       if (!stopped()) progress(++done, images.size);
     }
-  }));
+  };
+  progress(0, images.size);
+  await Promise.all(Array.from({ length: AT_ONCE }, work));
+  return states;
+}
+
+// The names that are not of a user any more.
+async function findGone(names, isUser) {
+  const answers = await Promise.all(names.map((name) => isUser(name)));
+  return new Set(names.filter((name, i) => !answers[i]));
+}
+
+// Looks at the images of a profile. "check" says if an address works, is broken or gave no answer.
+// "progress" is told each one, and if "stopped" says so, the answer is null.
+export async function examine(
+  { owner, readme, images },
+  { services, cards, check, isUser, progress = () => {}, stopped = () => false },
+) {
+  const states = await checkAll(images, { check, progress, stopped });
   if (stopped()) return null;
-  for (const one of found) one.state = states.get(shown(one));
-  // A card of an account that changed its name, or that is not there any more, cannot be drawn. It gets the numbers of the owner.
-  const others = [...new Set(found.filter((one) => one.state === "broken" && canBeOwn(one, owner)).map((one) => one.user))];
-  const gone = new Set((await Promise.all(others.map(async (name) => (await isUser(name) ? [] : [name])))).flat());
+
+  // Only what GitHub really shows as an image counts.
+  const known = findCards(readme, { services, cards, owner })
+    .filter((one) => one.card && images.has(shown(one)))
+    .map((one) => ({ ...one, state: states.get(shown(one)) }));
+
+  // A card of an account that changed its name, or that is not there any more, cannot be drawn. It gets the numbers
+  // of the owner.
+  const isOfOther = (one) => one.state === "broken" && canBeOwn(one, owner);
+  const others = new Set(known.filter(isOfOther).map(({ user }) => user));
+  const gone = await findGone([...others], isUser);
   if (stopped()) return null;
-  found = found.map((one) => (one.state === "broken" && canBeOwn(one, owner) && gone.has(one.user) ? { ...asOwn(one, owner), gone: one.user } : one));
-  const known = new Set(found.map(shown));
-  return { found, broken: found.filter((one) => one.state === "broken"), rest: [...states].filter(([address, state]) => state === "broken" && !known.has(address)).map(([address]) => address), states };
+  const found = known.map((one) =>
+    isOfOther(one) && gone.has(one.user) ? { ...asOwn(one, owner), gone: one.user } : one,
+  );
+
+  const cardAddresses = new Set(found.map(shown));
+  const brokenAddresses = [...states.keys()].filter((address) => states.get(address) === "broken");
+  return {
+    found,
+    broken: found.filter(({ state }) => state === "broken"),
+    rest: brokenAddresses.filter((address) => !cardAddresses.has(address)),
+    states,
+  };
 }
 
 // The pieces of a README to take out so the image of an address goes, or null if it cannot be done safely.
@@ -38,19 +73,35 @@ export function removals(readme, address, all = findImages(readme)) {
   return pieces.length && pieces.every(Boolean) ? pieces : null;
 }
 
-// The new README and what to do with the workflow. "now" is the text of the one in the repository, or null, and "remove" has the pieces of the README to take out.
-// "action" is "create", "update", "lines" if somebody changed it by hand and only the new lines can be given, or "none".
+// The new README and what to do with the workflow. "now" is the text of the one in the repository, or null,
+// and "remove" has the pieces of the README to take out. "action" is one of these:
+// - "create" or "update", with the whole workflow in "file"
+// - "lines" if somebody changed it by hand, with only the new lines in "file"
+// - "none"
 export function plan({ readme, path, owner }, broken, now, remove) {
-  const known = now === null ? null : readWorkflow(now)?.known, taken = ownPictures(readme).map((name) => `${FOLDER}/${name}`);
-  const result = rewrite(readme, broken, { path, taken, known: known ?? undefined, remove });
+  const known = now === null ? undefined : readWorkflow(now)?.known;
+  const taken = ownPictures(readme).map((name) => `${FOLDER}/${name}`);
+  const result = rewrite(readme, broken, { path, taken, known, remove });
+
   if (!broken.length) return { ...result, action: "none", file: null };
   if (now === null) return { ...result, action: "create", file: workflow(result.list, owner) };
-  const file = known ? addCards(now, result.list) : result.list.join("\n");
-  return { ...result, action: file === now ? "none" : known ? "update" : "lines", file };
+  if (!known) {
+    const lines = result.list.join("\n");
+    return { ...result, action: lines === now ? "none" : "lines", file: lines };
+  }
+  const file = addCards(now, result.list);
+  return { ...result, action: file === now ? "none" : "update", file };
 }
 
+const filledLines = (text) => text.split("\n").filter((line) => line.trim());
+
 // Only the lines of the README that are different. One that is taken out has nothing after.
-export const changedLines = (changes) => changes.flatMap(({ before, after }) => {
-  const [old, now] = [before, after].map((text) => text.split("\n").filter((line) => line.trim()));
-  return [...old.filter((line) => !now.includes(line)).map((line) => ({ removed: line })), ...now.filter((line) => !old.includes(line)).map((line) => ({ added: line }))];
-});
+export const changedLines = (changes) =>
+  changes.flatMap(({ before, after }) => {
+    const old = filledLines(before);
+    const now = filledLines(after);
+    return [
+      ...old.filter((line) => !now.includes(line)).map((line) => ({ removed: line })),
+      ...now.filter((line) => !old.includes(line)).map((line) => ({ added: line })),
+    ];
+  });

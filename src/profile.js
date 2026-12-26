@@ -2,48 +2,107 @@
 import { FOLDER } from "./rewrite.js";
 import { PATH } from "./workflow.js";
 
+const JSON_FORMAT = "application/vnd.github+json";
+const HTML_FORMAT = "application/vnd.github.html";
+const RAW_FORMAT = "application/vnd.github.raw+json";
+
 // "octocat", "@octocat" or the address of a profile.
-export const cleanUser = (text) => text.trim().replace(/^@|^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+).*$/i, "$1");
+export const cleanUser = (text) =>
+  text.trim().replace(/^@|^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+).*$/i, "$1");
 export const isName = (user) => /^[a-z\d](?:[a-z\d_-]{0,38})$/i.test(user);
 
-export const same = (address) => { try { return new URL(address.trim()).href.replace(/(%20|\s)+/g, ""); } catch { return address.trim(); } };
+// The same address can be written in more than one way.
+export function same(address) {
+  const trimmed = address.trim();
+  return URL.canParse(trimmed) ? new URL(trimmed).href.replace(/(%20|\s)+/g, "") : trimmed;
+}
 
-// GitHub shows other people's images through its own proxy. Asking there gives what visitors see, and the other servers never see this visitor.
-// "tags" are the images of GitHub's HTML: { source, original, proxy }.
-export const proxied = (tags) => new Map(tags.filter(({ original, proxy }) => original && proxy?.startsWith("https://camo.githubusercontent.com/")).map(({ source, original, proxy }) => [same(source ? original.split(/\s/)[0] : original), proxy]));
+// GitHub shows other people's images through its own proxy. Asking there gives what visitors see, and the other
+// servers never see this visitor.
+// "tags" are the images of GitHub's HTML: { source, original, proxy }. Gives a map from each address to the one of
+// the proxy.
+export function proxied(tags) {
+  const isProxied = ({ original, proxy }) => original && proxy?.startsWith("https://camo.githubusercontent.com/");
+  // <source> has a list of addresses with sizes.
+  const addressOf = ({ source, original }) => same(source ? original.split(/\s/)[0] : original);
+  return new Map(tags.filter(isProxied).map((tag) => [addressOf(tag), tag.proxy]));
+}
 
-// "api" gets a path, a format and if the answer has to be new, and gives the text. Its error has "missing" if there is nothing there.
-// "tags" finds the images in GitHub's HTML, and "t" has the texts of the errors.
+// Undefined if it is not UTF-8. The mark at the start of some files is kept, so nothing else changes.
+function decode(base64) {
+  const bytes = Uint8Array.from(atob(base64.replace(/\s/g, "")), (letter) => letter.charCodeAt(0));
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
+// "https://github.com/octocat/octocat/blob/main/docs/README.md". A branch can have "/" in its name, but the path is
+// known.
+function readPlace({ html_url: address, path }) {
+  const withoutPath = address.slice(0, -encodeURI(path).length - 1);
+  const [, owner, repository, branch] =
+    /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(withoutPath) || [];
+  return { owner, repository, branch };
+}
+
+// - "api" gets a path, a format and if the answer has to be new, and gives the text. Its error has "missing" if there
+//   is nothing there
+// - "tags" finds the images in GitHub's HTML
+// - "t" has the texts of the errors
 export function reader({ api, tags, t }) {
   async function loadProfile(user) {
-    const path = `repos/${user}/${user}/readme`;
-    const [file, html] = await Promise.all([api(path, "application/vnd.github+json").then(JSON.parse), api(path, "application/vnd.github.html")]);
-    const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, "")), (letter) => letter.charCodeAt(0));
-    let readme;
-    try { readme = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw new Error(t.encoding); }
-    const [, owner, repository, branch] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(file.html_url.slice(0, -encodeURI(file.path).length - 1)) || [];
+    const address = `repos/${user}/${user}/readme`;
+    const [file, html] = await Promise.all([api(address, JSON_FORMAT).then(JSON.parse), api(address, HTML_FORMAT)]);
+    const readme = decode(file.content);
+    if (readme === undefined) throw new Error(t.encoding);
 
     // Whoever changed the name of the account but not the one of the repository has no README on the profile.
+    const { owner, repository, branch } = readPlace(file);
     if (owner?.toLowerCase() !== repository?.toLowerCase()) throw new Error(t.missing);
     return { readme, path: file.path, owner, repository, branch, images: proxied(tags(html)) };
   }
 
-  // False only if GitHub says that there is no user with that name, or that it is an organization. The action cannot draw either.
-  const isUser = (user) => api(`users/${encodeURIComponent(user)}`, "application/vnd.github+json").then((body) => JSON.parse(body).type === "User", (error) => !error.missing);
+  // False only if GitHub says that there is no user with that name, or that it is an organization. The action cannot
+  // draw either.
+  async function isUser(user) {
+    let body;
+    try {
+      body = await api(`users/${encodeURIComponent(user)}`, JSON_FORMAT);
+    } catch (error) {
+      return !error.missing;
+    }
+    return JSON.parse(body).type === "User";
+  }
 
-  // A file or a folder of the profile repository as it is now, or null if it is not there. Without a branch, it is the main one.
-  const read = ({ owner, repository, branch }, path, accept) => api(`repos/${owner}/${repository}/contents/${path}${branch ? `?ref=${encodeURIComponent(branch)}` : ""}`, accept, true).catch((error) => { if (error.missing) return null; throw error; });
+  // A file or a folder of the profile repository as it is now, or null if it is not there. Without a branch, it is
+  // the main one.
+  async function read({ owner, repository, branch }, path, format) {
+    const query = branch ? `?ref=${encodeURIComponent(branch)}` : "";
+    try {
+      return await api(`repos/${owner}/${repository}/contents/${path}${query}`, format, true);
+    } catch (error) {
+      if (error.missing) return null;
+      throw error;
+    }
+  }
 
   // The names of the pictures that the action has already saved.
-  const pictures = async (profile, folder = FOLDER) => new Set(JSON.parse(await read(profile, folder, "application/vnd.github+json") ?? "[]").map((file) => file.name));
-  const savedWorkflow = (profile) => read(profile, PATH, "application/vnd.github.raw+json");
+  async function pictures(profile, folder = FOLDER) {
+    const files = JSON.parse((await read(profile, folder, JSON_FORMAT)) ?? "[]");
+    return new Set(files.map(({ name }) => name));
+  }
+  const savedWorkflow = (profile) => read(profile, PATH, RAW_FORMAT);
   return { loadProfile, isUser, pictures, savedWorkflow };
 }
 
 // Asks twice before saying that an image is broken.
-export const twice = (tries) => async (address, wait = 1500) => {
-  const first = await tries(address);
-  if (first !== "broken") return first;
-  await new Promise((done) => setTimeout(done, wait));
-  return tries(`${address}?again`);
-};
+export const twice =
+  (check) =>
+  async (address, wait = 1500) => {
+    const first = await check(address);
+    if (first !== "broken") return first;
+    await new Promise((done) => setTimeout(done, wait));
+    return check(`${address}?again`);
+  };

@@ -3,7 +3,12 @@ import { test } from "node:test";
 import card, { languages, slice } from "../../cards/top-langs.js";
 import { data, draw, texts } from "../helpers.js";
 
-const repository = (name, sizes, fork = false) => ({ name, fork, stars: 0, languages: Object.entries(sizes).map(([language, size]) => ({ name: language, color: null, size })) });
+const repository = (name, sizes, fork = false) => ({
+  name,
+  fork,
+  stars: 0,
+  languages: Object.entries(sizes).map(([language, size]) => ({ name: language, color: null, size })),
+});
 const shares = (list, options = {}) => languages(list, options).map((one) => `${one.name} ${one.share.toFixed(1)}`);
 
 test("adds up the repositories and leaves out the forks", () => {
@@ -47,7 +52,8 @@ test("a colour like the one behind it gets a line around, and the rest do not", 
   assert.match(draw(card, { theme: "dark", layout: "pie" }, change), /fill="#00add8"\/><path[^>]*fill="#012456" class="text-line"/);
 });
 test("the shares are of the languages shown", () => {
-  const total = texts(draw(card, { langs_count: "3" })).filter((one) => one.endsWith("%")).reduce((sum, one) => sum + parseFloat(one), 0);
+  const shown = texts(draw(card, { langs_count: "3" })).filter((one) => one.endsWith("%"));
+  const total = shown.reduce((sum, one) => sum + parseFloat(one), 0);
   assert.ok(Math.abs(total - 100) < 0.02);
 });
 test("says when there is no code", () => {

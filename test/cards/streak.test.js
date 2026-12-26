@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import card, { streaks } from "../../cards/streak.js";
+import { move } from "../../src/days.js";
 import { data, draw, texts } from "../helpers.js";
 
-const days = (counts, first = "2026-12-01") => counts.map((count, i) => ({ date: new Date(Date.parse(first) + i * 86400000).toISOString().slice(0, 10), count }));
-const lengths = (counts, options) => { const { current, longest, total } = streaks(days(counts), options); return [current.length, longest.length, total]; };
+const days = (counts, first = "2026-12-01") => counts.map((count, i) => ({ date: move(first, i), count }));
+
+function lengths(counts, options) {
+  const { current, longest, total } = streaks(days(counts), options);
+  return [current.length, longest.length, total];
+}
 
 test("counts the days in a row", () => {
   assert.deepEqual(lengths([1, 2, 1, 0, 1, 1]), [2, 3, 6]);

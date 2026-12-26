@@ -1,4 +1,5 @@
-// Servers that draw the original cards and answer today, by service: the successor of github-readme-stats, the ones in the README of the activity graph and of the streak, and a fork of the trophies.
+// Servers that draw the original cards and answer today, by service: the successor of github-readme-stats,
+// the ones in the README of the activity graph and of the streak, and a fork of the trophies.
 export const LIVE = {
   stats: "github-stats-extended.vercel.app",
   "top-langs": "github-stats-extended.vercel.app",

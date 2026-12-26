@@ -1,6 +1,18 @@
 export const $ = (id) => document.getElementById(id);
-export const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((kid) => kid != null)); return e; };
-export const say = (text) => { $("status").textContent = text; };
+
+// Children that are null are left out.
+export function el(tag, props = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), props);
+  element.append(...children.filter((child) => child !== null && child !== undefined));
+  return element;
+}
+
+export const paragraph = (textContent, props = {}) => el("p", { ...props, textContent });
+export const details = (summary, ...content) => el("details", {}, el("summary", { textContent: summary }), ...content);
+
+export function say(text) {
+  $("status").textContent = text;
+}
 
 export function download(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
