@@ -1,16 +1,16 @@
 <!-- Drawn by readme-rescue: https://github.com/EyesTechno/readme-rescue -->
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="155" viewBox="0 0 300 155" role="img" aria-labelledby="title description">
 <title id="title">Most used languages</title>
-<desc id="description">JavaScript: 89.82%. Python: 3.99%. TypeScript: 3.22%. CSS: 1.60%. HTML: 1.02%. PowerShell: 0.36%</desc>
+<desc id="description">JavaScript: 87.63%. Python: 6.82%. TypeScript: 2.88%. CSS: 1.43%. HTML: 0.91%. PowerShell: 0.32%</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.back{fill:#ffffff}.border{fill:#d0d7de}.border-line{stroke:#d0d7de}.title{fill:#0a5bc4}.title-line{stroke:#0a5bc4}.text{fill:#25303c}.text-line{stroke:#25303c}@media(prefers-color-scheme:dark){.back{fill:#0f1620}.border{fill:#323e4c}.border-line{stroke:#323e4c}.title{fill:#79b8ff}.title-line{stroke:#79b8ff}.text{fill:#dce5ee}.text-line{stroke:#dce5ee}}</style>
 <rect class="back border-line" x=".5" y=".5" width="299" height="154" rx="6"/>
 <text class="title" x="25" y="35" font-size="18" font-weight="600">Most used languages</text>
-<clipPath id="bar"><rect x="25" y="55" width="250" height="8" rx="4"/></clipPath><g clip-path="url(#bar)"><rect x="25" y="55" width="224.54" height="8" fill="#f1e05a"/><rect x="249.54" y="55" width="9.97" height="8" fill="#3572a5"/><rect x="259.51" y="55" width="8.05" height="8" fill="#3178c6"/><rect x="267.56" y="55" width="4" height="8" fill="#663399"/><rect x="271.56" y="55" width="2.55" height="8" fill="#e34c26"/><rect x="274.11" y="55" width="0.89" height="8" fill="#012456"/></g>
+<clipPath id="bar"><rect x="25" y="55" width="250" height="8" rx="4"/></clipPath><g clip-path="url(#bar)"><rect x="25" y="55" width="219.08" height="8" fill="#f1e05a"/><rect x="244.08" y="55" width="17.04" height="8" fill="#3572a5"/><rect x="261.13" y="55" width="7.21" height="8" fill="#3178c6"/><rect x="268.34" y="55" width="3.58" height="8" fill="#663399"/><rect x="271.92" y="55" width="2.28" height="8" fill="#e34c26"/><rect x="274.2" y="55" width="0.8" height="8" fill="#012456"/></g>
 <rect class="text-line" stroke-opacity=".55" fill="none" x="25" y="55" width="250" height="8" rx="4"/>
-<circle cx="30" cy="81.04" r="5" fill="#f1e05a"/><text class="text" x="40" y="85" font-size="11">JavaScript 89.82%</text>
-<circle cx="30" cy="106.04" r="5" fill="#3572a5"/><text class="text" x="40" y="110" font-size="11">Python 3.99%</text>
-<circle cx="30" cy="131.04" r="5" fill="#3178c6"/><text class="text" x="40" y="135" font-size="11">TypeScript 3.22%</text>
-<circle cx="155" cy="81.04" r="5" fill="#663399"/><text class="text" x="165" y="85" font-size="11">CSS 1.60%</text>
-<circle cx="155" cy="106.04" r="5" fill="#e34c26"/><text class="text" x="165" y="110" font-size="11">HTML 1.02%</text>
-<circle cx="155" cy="131.04" r="5" fill="#012456" class="text-line" stroke-opacity=".55"/><text class="text" x="165" y="135" font-size="11">PowerShell 0.36%</text>
+<circle cx="30" cy="81.04" r="5" fill="#f1e05a"/><text class="text" x="40" y="85" font-size="11">JavaScript 87.63%</text>
+<circle cx="30" cy="106.04" r="5" fill="#3572a5"/><text class="text" x="40" y="110" font-size="11">Python 6.82%</text>
+<circle cx="30" cy="131.04" r="5" fill="#3178c6"/><text class="text" x="40" y="135" font-size="11">TypeScript 2.88%</text>
+<circle cx="155" cy="81.04" r="5" fill="#663399"/><text class="text" x="165" y="85" font-size="11">CSS 1.43%</text>
+<circle cx="155" cy="106.04" r="5" fill="#e34c26"/><text class="text" x="165" y="110" font-size="11">HTML 0.91%</text>
+<circle cx="155" cy="131.04" r="5" fill="#012456" class="text-line" stroke-opacity=".55"/><text class="text" x="165" y="135" font-size="11">PowerShell 0.32%</text>
 </svg>
