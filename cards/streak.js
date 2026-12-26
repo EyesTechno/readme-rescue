@@ -1,6 +1,7 @@
 import { named } from "../src/color-names.js";
-import { format, today, until, weekday, move } from "../src/days.js";
-import { fit, frame, full, list, number, owner, palette, possessive, round, short, text, yes } from "../src/svg.js";
+import { today, until, weekday, move } from "../src/days.js";
+import { fit, frame, list, number, owner, palette, round, short, text, yes } from "../src/svg.js";
+import { speaks, words } from "../src/words.js";
 import * as themes from "../themes/streak.js";
 
 const roles = {
@@ -36,19 +37,20 @@ export function streaks(days, { weekly = false, excluded = [] } = {}) {
 export default {
   id: "streak",
   name: "Streak",
-  options: ["theme", "background", "border", "stroke", "ring", "fire", "currStreakNum", "sideNums", "currStreakLabel", "sideLabels", "dates", "hide_border", "border_radius", "date_format", "mode", "exclude_days", "short_numbers", "timezone", "starting_year", "card_width", "card_height", "hide_total_contributions", "hide_current_streak", "hide_longest_streak"],
+  options: ["theme", "background", "border", "stroke", "ring", "fire", "currStreakNum", "sideNums", "currStreakLabel", "sideLabels", "dates", "hide_border", "border_radius", "date_format", "mode", "exclude_days", "short_numbers", "timezone", "starting_year", "card_width", "card_height", "hide_total_contributions", "hide_current_streak", "hide_longest_streak", "locale"],
+  accepts: (name, value) => name !== "locale" || speaks(value),
   needs: () => ["years"],
 
   render({ user, years }, options, { now }) {
-    const last = today(now, options.timezone), from = number(options.starting_year, 0, 0, 9999), weekly = options.mode === "weekly";
+    const t = words(options.locale), last = today(now, options.timezone), from = number(options.starting_year, 0, 0, 9999), weekly = options.mode === "weekly";
     const days = until(years.filter((one) => one.year >= from).flatMap((one) => one.days), last);
     const { total, first, current, longest } = streaks(days, { weekly, excluded: list(options.exclude_days).map((day) => day.slice(0, 3).toLowerCase()) });
-    const day = (date) => format(date, options.date_format || "M j[, Y]", last), range = ({ start, end }) => (!start ? "None yet" : start === end ? day(start) : `${day(start)} - ${day(end)}`);
-    const shown = yes(options.short_numbers) ? short : full, unit = weekly ? "week" : "day";
+    const day = (date) => t.date(date, options.date_format, last), range = ({ start, end }) => (!start ? t("None yet") : start === end ? day(start) : `${day(start)} - ${day(end)}`);
+    const shown = (value) => (yes(options.short_numbers) ? t.point(short(value)) : t.full(value));
     const parts = [
-      !yes(options.hide_total_contributions) && { value: shown(total), label: "Total contributions", dates: first ? `${day(first)} - Present` : "None yet" },
-      !yes(options.hide_current_streak) && { value: shown(current.length), label: `Current ${unit} streak`, dates: range(current), main: true },
-      !yes(options.hide_longest_streak) && { value: shown(longest.length), label: `Longest ${unit} streak`, dates: range(longest) },
+      !yes(options.hide_total_contributions) && { value: shown(total), label: t("Total contributions"), dates: first ? t("{date} - Present", { date: day(first) }) : t("None yet") },
+      !yes(options.hide_current_streak) && { value: shown(current.length), label: weekly ? t("Week streak") : t("Current day streak"), dates: range(current), main: true },
+      !yes(options.hide_longest_streak) && { value: shown(longest.length), label: weekly ? t("Longest week streak") : t("Longest day streak"), dates: range(longest) },
     ].filter(Boolean);
     const wide = Math.round(number(options.card_width, 495, Math.max(1, parts.length) * 150, 1200)), column = wide / Math.max(1, parts.length);
     const height = Math.round(number(options.card_height, 195, 170, 1200)), down = round((height - 195) / 2);
@@ -63,7 +65,7 @@ export default {
     // The parts are placed for a height of 195, and move together to the middle of any other.
     if (down) body.unshift(`<g transform="translate(0 ${down})">`), body.push("</g>");
     return frame({
-      width: wide, height, title: `${possessive(owner(user))} contribution streak`, sets: palette(hexed(options), { themes, roles }), body: body.join("\n"),
+      width: wide, height, lang: t.lang, title: t("{name}'s contribution streak", { name: owner(user) }), sets: palette(hexed(options), { themes, roles }), body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 97),
       description: parts.map(({ value, label, dates }) => `${label}: ${value} (${dates})`).join(". "),
     });

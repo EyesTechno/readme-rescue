@@ -1,5 +1,6 @@
 import { behind, color, contrast, hex } from "../src/color.js";
 import { bytes, fit, frame, heading, list, number, palette, round, text, width, yes } from "../src/svg.js";
+import { speaks, words } from "../src/words.js";
 import * as themes from "../themes/readme-stats.js";
 
 const roles = {
@@ -63,22 +64,23 @@ function legend(top, { x: left, y: first, room, columns, gap, size }) {
 export default {
   id: "top-langs",
   name: "Top languages",
-  options: ["theme", "title_color", "text_color", "border_color", "bg_color", "layout", "langs_count", "hide", "exclude_repo", "size_weight", "count_weight", "hide_title", "custom_title", "hide_border", "hide_progress", "stats_format", "border_radius", "card_width"],
+  options: ["theme", "title_color", "text_color", "border_color", "bg_color", "layout", "langs_count", "hide", "exclude_repo", "size_weight", "count_weight", "hide_title", "custom_title", "hide_border", "hide_progress", "stats_format", "border_radius", "card_width", "locale"],
   layouts: ["normal", "compact", "donut", "donut-vertical", "pie"],
+  accepts: (name, value) => name !== "locale" || speaks(value),
   needs: () => ["repositories"],
 
   render({ repositories }, options) {
-    const sets = palette(options, { themes, roles }), under = sets.flatMap((set) => behind(set.background.stops));
+    const t = words(options.locale), sets = palette(options, { themes, roles }), under = sets.flatMap((set) => behind(set.background.stops));
     const top = languages(repositories, options).map((one) => ({
-      ...one, faint: under.some((back) => contrast(own(one), back) < 1.3), amount: options.stats_format === "bytes" ? bytes(one.size) : `${one.share.toFixed(2)}%`,
+      ...one, faint: under.some((back) => contrast(own(one), back) < 1.3), amount: t.point(options.stats_format === "bytes" ? bytes(one.size) : `${one.share.toFixed(2)}%`),
     }));
-    const title = options.custom_title || "Most used languages", titled = !yes(options.hide_title);
+    const title = options.custom_title || t("Most used languages"), titled = !yes(options.hide_title);
     const { layout } = options, bars = !yes(options.hide_progress), ring = layout === "donut" && bars, body = [];
     const wide = Math.round(number(options.card_width, 300, 280, 1200)) + (ring ? 50 : 0), start = titled ? 55 : 25, room = wide - 50;
     if (titled) body.push(heading(title, 25, 35, room));
     let height;
     if (!top.length) {
-      body.push(text("text", 25, start + 12, 13, "No public code yet"));
+      body.push(text("text", 25, start + 12, 13, t("No public code yet")));
       height = start + 35;
     } else if (layout === "pie" || layout === "donut-vertical") {
       const first = start + 205;
@@ -112,9 +114,9 @@ export default {
       height = start + top.length * 40 + 5;
     }
     return frame({
-      width: wide, height, title, sets, body: body.join("\n"),
+      width: wide, height, title, lang: t.lang, sets, body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 50),
-      description: top.map((one) => `${one.name}: ${one.amount}`).join(". ") || "No public code yet",
+      description: top.map((one) => `${one.name}: ${one.amount}`).join(". ") || t("No public code yet"),
     });
   },
 };

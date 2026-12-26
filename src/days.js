@@ -17,8 +17,8 @@ export function today(now, zone) {
 export const until = (days, last) => [...new Map(days.map((day) => [day.date, day.count]))].map(([date, count]) => ({ date, count })).filter(({ date, count }) => date <= last || (date === move(last, 1) && count > 0)).sort((a, b) => (a.date < b.date ? -1 : 1));
 
 // Formats like "M j[, Y]". What is inside the brackets is left out in the current year.
-export function format(date, pattern, last) {
-  const [year, month, day] = date.split("-"), name = MONTHS[month - 1];
+export function format(date, pattern, last, months = MONTHS) {
+  const [year, month, day] = date.split("-"), name = months[month - 1];
   const parts = { d: day, j: String(Number(day)), m: month, n: String(Number(month)), M: name.slice(0, 3), F: name, Y: year, y: year.slice(2) };
   return pattern.replace(/\[([^\]]*)\]/g, year === last.slice(0, 4) ? "" : "$1").replace(/[djmnMFYy]/g, (letter) => parts[letter]).trim();
 }

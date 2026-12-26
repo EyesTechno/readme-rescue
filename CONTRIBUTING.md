@@ -60,6 +60,10 @@ export default {
 - Do not copy the art or the code of another project unless its license allows it, and add it to `THIRD-PARTY.md`.
 - The token of GitHub Actions must be enough. Try a new field in a workflow, because it cannot read all that a personal one can.
 
+## Add a language to the cards
+
+Copy `src/languages/es.js`, translate it, and add it to `src/words.js`. A test says if a text is missing.
+
 ## Before you open a pull request
 
 - `npm test` passes. It also fails if a card or a service has no tests or docs.

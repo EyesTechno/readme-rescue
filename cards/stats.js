@@ -1,5 +1,6 @@
 import { rank } from "../src/rank.js";
-import { fit, frame, full, heading, list, no, number, owner, palette, possessive, round, short, text, width, yes } from "../src/svg.js";
+import { fit, frame, heading, list, no, number, owner, palette, round, short, text, width, yes } from "../src/svg.js";
+import { speaks, words } from "../src/words.js";
 import * as themes from "../themes/readme-stats.js";
 
 const roles = {
@@ -23,36 +24,36 @@ const ICONS = {
 export default {
   id: "stats",
   name: "Stats",
-  options: ["theme", "title_color", "text_color", "icon_color", "border_color", "ring_color", "bg_color", "hide_border", "hide_title", "custom_title", "hide_rank", "rank_icon", "hide", "show", "show_icons", "include_all_commits", "commits_year", "exclude_repo", "border_radius", "card_width", "line_height", "number_format", "number_precision", "text_bold"],
+  options: ["theme", "title_color", "text_color", "icon_color", "border_color", "ring_color", "bg_color", "hide_border", "hide_title", "custom_title", "hide_rank", "rank_icon", "hide", "show", "show_icons", "include_all_commits", "commits_year", "exclude_repo", "border_radius", "card_width", "line_height", "number_format", "number_precision", "text_bold", "locale"],
   // "github" was its logo in the ring, and that is not ours to draw.
-  accepts: (name, value) => name !== "rank_icon" || ["default", "percentile"].includes(value),
+  accepts: (name, value) => (name === "rank_icon" ? ["default", "percentile"].includes(value) : name !== "locale" || speaks(value)),
   needs: (options) => (yes(options.include_all_commits) || options.commits_year ? ["repositories", "years"] : ["repositories"]),
 
   render({ user, repositories, years }, options) {
-    const excluded = list(options.exclude_repo), all = yes(options.include_all_commits), year = /^\d{4}$/.test(options.commits_year ?? "") ? Number(options.commits_year) : 0;
+    const t = words(options.locale), excluded = list(options.exclude_repo), all = yes(options.include_all_commits), year = /^\d{4}$/.test(options.commits_year ?? "") ? Number(options.commits_year) : 0;
     const stars = repositories.filter((one) => !excluded.includes(one.name)).reduce((sum, one) => sum + one.stars, 0);
     const commits = year ? years.find((one) => one.year === year)?.commits ?? 0 : all ? years.reduce((sum, one) => sum + one.commits, 0) : user.commits;
     const extra = list(options.show), hidden = list(options.hide);
     const rows = [
-      ["stars", "Total stars", stars],
-      ["commits", year ? `Commits in ${year}` : all ? "Total commits" : "Commits, last year", commits],
-      ["prs", "Pull requests", user.pullRequests],
-      extra.includes("prs_merged") && ["prs_merged", "Merged pull requests", user.merged, "merged"],
-      extra.includes("prs_merged_percentage") && ["prs_merged_percentage", "Merged", user.pullRequests ? `${round(user.merged / user.pullRequests * 100)}%` : "0%", "merged"],
-      extra.includes("reviews") && ["reviews", "Reviews, last year", user.reviews],
-      ["issues", "Issues", user.issues],
-      extra.includes("discussions_started") && ["discussions_started", "Discussions started", user.discussions, "discussions"],
-      extra.includes("discussions_answered") && ["discussions_answered", "Discussions answered", user.answers, "discussions"],
-      ["contribs", "Contributed to, last year", user.contributedTo],
+      ["stars", t("Total stars"), stars],
+      ["commits", year ? t("Commits in {year}", { year }) : all ? t("Total commits") : t("Commits, last year"), commits],
+      ["prs", t("Pull requests"), user.pullRequests],
+      extra.includes("prs_merged") && ["prs_merged", t("Merged pull requests"), user.merged, "merged"],
+      extra.includes("prs_merged_percentage") && ["prs_merged_percentage", t("Merged"), user.pullRequests ? `${round(user.merged / user.pullRequests * 100)}%` : "0%", "merged"],
+      extra.includes("reviews") && ["reviews", t("Reviews, last year"), user.reviews],
+      ["issues", t("Issues"), user.issues],
+      extra.includes("discussions_started") && ["discussions_started", t("Discussions started"), user.discussions, "discussions"],
+      extra.includes("discussions_answered") && ["discussions_answered", t("Discussions answered"), user.answers, "discussions"],
+      ["contribs", t("Contributed to, last year"), user.contributedTo],
     ].filter((row) => row && !hidden.includes(row[0]));
 
     const icons = yes(options.show_icons), ring = !yes(options.hide_rank), titled = !yes(options.hide_title);
     const line = number(options.line_height, 25, 18, 60), top = titled ? 66 : 36, bold = !no(options.text_bold);
     const wide = Math.round(number(options.card_width, ring ? 450 : 320, ring ? 340 : 280, 1200)), height = Math.round(Math.max(top + rows.length * line + 4, ring ? (titled ? 150 : 120) : 0));
-    const title = options.custom_title || `${possessive(owner(user))} GitHub stats`, right = ring ? wide - 150 : wide - 25;
+    const title = options.custom_title || t("{name}'s GitHub stats", { name: owner(user) }), right = ring ? wide - 150 : wide - 25;
     const inTop = options.rank_icon === "percentile", { level, top: percent } = rank({ commits, pullRequests: user.pullRequests, issues: user.issues, reviews: user.reviews, stars, followers: user.followers }, all);
-    const digits = /^[0-9]+$/.test(options.number_precision ?? "") ? Math.min(2, Number(options.number_precision)) : undefined;
-    const shown = (value) => (typeof value === "string" ? value : options.number_format === "long" ? full(value) : short(value, digits));
+    const part = t.point(`${percent.toFixed(1)}%`), digits = /^[0-9]+$/.test(options.number_precision ?? "") ? Math.min(2, Number(options.number_precision)) : undefined;
+    const shown = (value) => (typeof value === "string" ? t.point(value) : options.number_format === "long" ? t.full(value) : t.point(short(value, digits)));
 
     const body = rows.map(([id, label, value, icon = id], i) => {
       const y = top + i * line, left = icons ? 50 : 25;
@@ -63,13 +64,13 @@ export default {
     if (ring) {
       const x = wide - 72, y = height / 2 + (titled ? 10 : 0), around = 2 * Math.PI * 40;
       body.push(`<g fill="none" stroke-width="6" class="ring-line"><circle cx="${x}" cy="${y}" r="40" opacity=".2"/><circle cx="${x}" cy="${y}" r="40" stroke-linecap="round" stroke-dasharray="${round(around * (100 - percent) / 100)} ${round(around)}" transform="rotate(-90 ${x} ${y})"/></g>`, ...(inTop
-        ? [text("text", x, y - 8, 12, "Top", { anchor: "middle" }), text("text", x, y + 13, 18, `${percent.toFixed(1)}%`, { bold: true, anchor: "middle" })]
+        ? [text("text", x, y - 8, 12, t("Top"), { anchor: "middle" }), text("text", x, y + 13, 18, part, { bold: true, anchor: "middle" })]
         : [text("text", x, y + 9, 26, level, { bold: true, anchor: "middle" })]));
     }
     return frame({
-      width: wide, height, title, sets: palette(options, { themes, roles }), body: body.join("\n"),
+      width: wide, height, title, lang: t.lang, sets: palette(options, { themes, roles }), body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 50),
-      description: [...rows.map(([, label, value]) => `${label}: ${typeof value === "string" ? value : full(value)}`), ring && (inTop ? `Rank: top ${percent.toFixed(1)}%` : `Rank: ${level}`)].filter(Boolean).join(". "),
+      description: [...rows.map(([, label, value]) => `${label}: ${typeof value === "string" ? t.point(value) : t.full(value)}`), ring && t("Rank: {rank}", { rank: inTop ? `top ${part}` : level })].filter(Boolean).join(". "),
     });
   },
 };
