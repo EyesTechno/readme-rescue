@@ -27,6 +27,7 @@ export default {
   before: "Avant",
   after: "Après",
   nothing: "Les visiteurs ne voient aucune image ici.",
+  showsError: "Les visiteurs voient ici une erreur, pas la carte.",
   sample: "Chiffres d'exemple. L'action dessine les vrais.",
   alt: (name) => `${name}, avec des chiffres d'exemple`,
   ignored: (names) => `La nouvelle carte n'utilise pas : ${names}.`,

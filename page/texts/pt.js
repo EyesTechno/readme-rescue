@@ -27,6 +27,7 @@ export default {
   before: "Antes",
   after: "Depois",
   nothing: "Quem visita o perfil não vê nenhuma imagem aqui.",
+  showsError: "Quem visita o perfil vê aqui um erro, não o cartão.",
   sample: "Números de exemplo. A ação desenha os verdadeiros.",
   alt: (name) => `${name}, com números de exemplo`,
   ignored: (names) => `O novo cartão não usa: ${names}.`,

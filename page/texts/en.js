@@ -23,6 +23,7 @@ export default {
   before: "Before",
   after: "After",
   nothing: "Visitors see no picture here.",
+  showsError: "Visitors see an error here, not the card.",
   sample: "Example numbers. The action draws the real ones.",
   alt: (name) => `${name}, with example numbers`,
   ignored: (names) => `Not used by the new card: ${names}.`,

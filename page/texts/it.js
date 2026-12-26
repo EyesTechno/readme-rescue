@@ -25,6 +25,7 @@ export default {
   before: "Prima",
   after: "Dopo",
   nothing: "Qui chi visita il profilo non vede nessuna immagine.",
+  showsError: "Chi visita il profilo vede qui un errore, non la scheda.",
   sample: "Numeri di esempio. L'azione disegna quelli veri.",
   alt: (name) => `${name}, con numeri di esempio`,
   ignored: (names) => `La nuova scheda non usa: ${names}.`,

@@ -6,10 +6,13 @@ const STREAK = "https://streak-stats.demolab.com/?user=octocat";
 // The first one is late once and then answers, and the other one is always late.
 const ASLEEP = "https://github-readme-stats-asleep.vercel.app/api";
 const SILENT = "https://github-readme-stats-silent.vercel.app/api";
+// Its server only gives the picture that says that something went wrong.
+const FAILING = "https://github-readme-stats-failing.vercel.app/api";
 const BADGE = "https://example.com/badge.svg";
 const VISITS = "https://example.com/visits.svg";
 // GitHub shows its own files without the proxy.
 const SNAKE = "https://raw.githubusercontent.com/snake/snake/output/snake.svg";
+const ERROR = '<svg xmlns="http://www.w3.org/2000/svg" width="576.5" height="120"/>';
 const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
 
 export const README = [
@@ -49,6 +52,10 @@ const PROFILES = {
     images: [`${STATS}?username=oldname&theme=dark`, `${STATS}?username=hubot`],
   },
   asleep: { readme: `![](${ASLEEP}?username=asleep)`, images: [`${ASLEEP}?username=asleep`] },
+  failing: {
+    readme: `![](${FAILING}?username=failing) ![](${FAILING}?username=failing&hide_rank=true)`,
+    images: [`${FAILING}?username=failing`, `${FAILING}?username=failing&hide_rank=true`],
+  },
   silent: { readme: `![](${SILENT}?username=silent)`, images: [`${SILENT}?username=silent`] },
   moved: { readme: "Hi", images: [], repository: "newer/moved" },
   repaired: { readme: "![](profile-cards/stats.svg)", images: [] },
@@ -100,6 +107,7 @@ async function answerImage(url, page) {
     await page.clock.fastForward(PROXY_WAIT);
     return { status: 504, contentType: "text/plain", body: "Error Fetching Resource" };
   }
+  if (address.startsWith(FAILING)) return { contentType: "image/svg+xml", body: ERROR };
   if (address === STREAK || address.startsWith(ASLEEP)) return { contentType: "image/svg+xml", body: PICTURE };
   return { status: 502, contentType: "text/plain", body: "Error" };
 }

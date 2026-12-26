@@ -1,6 +1,7 @@
 // Asks GitHub's public API, and the servers of its images, for the MCP server. It never writes anything there.
 import t from "../page/texts/en.js";
 import { reader, shownImages, twice } from "../src/profile.js";
+import { isErrorSize } from "../src/readme-stats.js";
 
 const API = "https://api.github.com/";
 const TIMEOUT = 15000;
@@ -50,15 +51,20 @@ export function tags(html) {
   });
 }
 
-// Whether the body of an image has something to draw. It reads only what it needs.
-async function hasDrawing(answer, isSvg) {
-  const hasSvg = (text) => /<svg[\s>]/.test(text);
+const SVG = /<svg(?:\s[^>]*)?>/;
+
+// Whether the body of an image has something to draw, and if it is an error. It reads only what it needs.
+async function readState(answer, isSvg) {
   let start = "";
   for await (const part of answer.body ?? []) {
     start += Buffer.from(part).toString("latin1");
-    if (!isSvg || hasSvg(start) || start.length > MOST_SVG) break;
+    if (!isSvg || SVG.test(start) || start.length > MOST_SVG) break;
   }
-  return start !== "" && (!isSvg || hasSvg(start));
+  if (!isSvg) return start ? "works" : "broken";
+  const [tag] = SVG.exec(start) ?? [];
+  if (!tag) return "broken";
+  const read = (name) => Number(new RegExp(`\\s${name}="([\\d.]+)`).exec(tag)?.[1]);
+  return isErrorSize(read("width"), read("height")) ? "error" : "works";
 }
 
 // The same as the image of a browser, as far as it can be known without drawing it.
@@ -77,7 +83,7 @@ async function checkImage(address, signal) {
       await answer.body?.cancel();
       return "broken";
     }
-    return (await hasDrawing(answer, type.startsWith("image/svg"))) ? "works" : "broken";
+    return await readState(answer, type.startsWith("image/svg"));
   } catch {
     // No answer, or no network here: that does not say that visitors cannot see it.
     return "unsure";

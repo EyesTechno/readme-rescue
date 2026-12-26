@@ -249,6 +249,13 @@ test("does not say that a card is broken if its server is only slow", async ({ p
   await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
 });
 
+test("repairs a card that only shows an error, but not a short one of the same size", async ({ page }) => {
+  await page.goto("/?user=failing");
+  await expect(status(page)).toHaveText("1 of 2 known cards on failing's profile is broken.");
+  await expect(page.getByText("Visitors see an error here, not the card.")).toHaveCount(1);
+  await expect(page.getByRole("link", { name: "Create it on GitHub" })).toBeVisible();
+});
+
 const WAYS_TO_TYPE = [
   "fine",
   " @fine ",

@@ -25,7 +25,8 @@ const cut = (list, limit) => ({ total: list.length, shown: list.slice(0, limit) 
 function notesOf(one, owner) {
   if (one.state === "works") return [];
   if (one.state === "unsure") return [t.kept.unsure];
-  return cardNotes(one, owner, t).map((note) => short(note, LONGEST_LINE));
+  const notes = [...(one.showsError ? [t.showsError] : []), ...cardNotes(one, owner, t)];
+  return notes.map((note) => short(note, LONGEST_LINE));
 }
 
 const summaryOf = (seen, owner) =>
