@@ -68,6 +68,12 @@ test("a card that fails does not stop the others, and the run says it", async ()
   assert.deepEqual(Object.keys(hub.files), ["a.svg"]);
 });
 
+test("draws the cards of a user called like something that every object has", async () => {
+  const hub = github({ users: ["constructor"] });
+  assert.equal((await go(hub, "a.svg: stats?username=constructor")).code, 0);
+  assert.equal(texts(hub.files["a.svg"])[0], "constructor's GitHub stats");
+});
+
 test("draws repositories, also those of an organization, and reads each one once", async () => {
   const hub = github();
   const { code } = await go(

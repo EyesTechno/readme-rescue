@@ -86,6 +86,11 @@ test("cuts what does not fit without breaking a letter", () => {
   const cut = fit("😀".repeat(50), 14, 100);
   assert.ok(width(cut, 14) <= 100 && /^(😀)+…$/u.test(cut));
 });
+test("a theme with the name of something that every object has is an unknown theme", () => {
+  for (const theme of ["constructor", "__proto__", "unknown"]) {
+    assert.deepEqual(palette({ theme }, { themes: stats, roles }), palette({}, { themes: stats, roles }), theme);
+  }
+});
 test("what is transparent stays hidden", () => {
   const [set] = palette({ bg_color: "ffffff", title_color: "0000", text_color: "ffffff00" }, { themes: stats, roles });
   assert.deepEqual([set.title[3], set.text[3], set.dates[3]], [0, 0, 1]);

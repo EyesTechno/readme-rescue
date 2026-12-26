@@ -42,10 +42,12 @@ export async function run(env, { fetch, wait = sleep, now = new Date(), log = co
   const graphql = client(env.INPUT_TOKEN, { fetch, wait });
 
   // Each account is read once, for all its cards.
-  const readers = {};
+  const readers = new Map();
   const readerFor = (username) => {
     const login = username || owner;
-    return (readers[login.toLowerCase()] ??= account(graphql, login, { fetch, wait }));
+    const key = login.toLowerCase();
+    if (!readers.has(key)) readers.set(key, account(graphql, login, { fetch, wait }));
+    return readers.get(key);
   };
   const { files, problems } = await drawAll(list, readerFor, now);
 
