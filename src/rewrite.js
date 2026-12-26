@@ -1,5 +1,6 @@
 // Finds the known cards in a README and puts the address of a new image in the place of the broken ones.
 import { findImages, hideCode } from "./images.js";
+import { LIVE } from "./live.js";
 
 export const FOLDER = "profile-cards";
 
@@ -51,4 +52,16 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
     return { ...one, file };
   });
   return { readme: result + readme.slice(from), cards, list: [...list] };
+}
+
+// The other way: the same cards from another server. Only the server changes, the options stay. A card that already uses it is left alone.
+export function move(readme, found) {
+  let result = "", from = 0;
+  const cards = found.filter((one) => LIVE[one.service.id] && LIVE[one.service.id] !== new URL(one.url).hostname);
+  for (const one of cards) {
+    const server = /^https?:\/\/[^/?#]+/i.exec(readme.slice(one.start, one.end))[0];
+    result += readme.slice(from, one.start) + "https://" + LIVE[one.service.id];
+    from = one.start + server.length;
+  }
+  return { readme: result + readme.slice(from), cards };
 }

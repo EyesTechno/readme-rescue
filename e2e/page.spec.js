@@ -72,14 +72,14 @@ test("gives the workflow and the README, with only the broken addresses changed"
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
   const expected = README.replace(`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, "profile-cards/stats.svg").replace(`${S}/top-langs/?username=hubot&amp;layout=spiral`, "profile-cards/top-langs.svg");
   expect(await readFile(await download.path(), "utf8")).toBe(expected);
-  await expect(page.getByRole("region", { name: "What changes" }).locator("ins")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "What changes: New README", exact: true }).locator("ins")).toHaveCount(2);
 });
 
 test("copies the README and opens GitHub with one key", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/?user=octocat");
-  const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "Copy and open GitHub" }).press("Enter")]);
+  const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "Copy and open GitHub" }).first().press("Enter")]);
   await expect(page.getByText("Copied: New README")).toBeVisible();
   await tab.close();
   await page.bringToFront();
@@ -115,9 +115,9 @@ test("looks for the pictures when the person comes back from GitHub", async ({ p
 test("adds the new cards to the workflow that is already there", async ({ page }) => {
   written = OLD;
   await page.goto("/?user=octocat");
-  const changes = page.getByRole("region", { name: "What changes" });
-  await expect(changes.first().locator("ins")).toHaveText("After: profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral");
-  await expect(changes.first().locator("del")).toHaveCount(0);
+  const changes = page.getByRole("region", { name: "What changes: Workflow file" });
+  await expect(changes.locator("ins")).toHaveText("After: profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral");
+  await expect(changes.locator("del")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Copy and open GitHub" }).first()).toHaveAttribute("href", "https://github.com/octocat/octocat/edit/main/.github/workflows/profile-cards.yml");
 });
@@ -150,6 +150,14 @@ test("says it when the browser does not let it copy", async ({ page }) => {
   await page.goto("/?user=octocat");
   await page.getByRole("button", { name: "Copy: Workflow file" }).click();
   await expect(page.getByText("did not let the page copy")).toBeVisible();
+});
+
+test("offers to change only the server", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  await page.getByText("Quicker, with the original design").click();
+  const lines = page.getByRole("region", { name: "What changes: New README, only with other addresses" }).locator("ins");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.first()).toContainText("https://github-stats-extended.vercel.app/api?username=octocat&show_icons=true&theme=dark&rank_icon=github");
 });
 
 test("goes to the steps", async ({ page }) => {

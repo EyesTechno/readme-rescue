@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load } from "../src/load.js";
 import { findImages, hideCode } from "../src/images.js";
-import { findCards, ownPictures, rewrite } from "../src/rewrite.js";
+import { findCards, move, ownPictures, rewrite } from "../src/rewrite.js";
 import { readCardList } from "../src/card-list.js";
 import { addCards, readWorkflow, workflow } from "../src/workflow.js";
 
@@ -107,4 +107,18 @@ test("a workflow that is not clear is not changed", () => {
 });
 test("finds its own pictures in a README, not in comments", () => {
   assert.deepEqual(ownPictures('![](profile-cards/a.svg) <img src="../profile-cards/b-2.svg"> ![](profile-cards/a.svg) <!-- profile-cards/c.svg -->'), ["a.svg", "b-2.svg"]);
+});
+
+test("the quick way changes only the server", () => {
+  const text = `![](${S}&theme=dark "x")\r\n<img src='http://streak-stats.demolab.com?user=octocat&amp;a=b'> <img src="https://streak-copy.example/?user=octocat"> ![](https://my-streak-stats.vercel.app?user=octocat)`;
+  const { readme, cards: changed } = move(text, find(text));
+  assert.equal(readme, text.replace("github-readme-stats.vercel.app", "github-stats-extended.vercel.app").replace("my-streak-stats.vercel.app", "streak-stats.demolab.com"));
+  assert.equal(changed.length, 2);
+});
+test("the quick way only goes to addresses that the page knows", async () => {
+  const { LIVE } = await import("../src/live.js");
+  for (const [id, host] of Object.entries(LIVE)) {
+    const path = { stats: "/api", "top-langs": "/api/top-langs", pin: "/api/pin", "activity-graph": "/graph" }[id] ?? "/";
+    assert.equal(services.find((one) => one.matches(new URL(`https://${host}${path}?username=a&user=a&repo=b`)))?.id, id);
+  }
 });
