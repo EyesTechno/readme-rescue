@@ -12,6 +12,8 @@ The percentages are of the languages shown, so they always add up to 100%. The o
 
 It says how much code there is, not how much of it you wrote or how well you know it.
 
+The colours are GitHub's. One that is almost like the card, as PowerShell on a dark one, has a thin line around.
+
 ## Options
 
 | Option | What it does |
