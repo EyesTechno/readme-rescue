@@ -58,7 +58,8 @@ export async function examine(
   );
 
   const cardAddresses = new Set(found.map(shown));
-  const brokenAddresses = [...states.keys()].filter((address) => states.get(address) === "broken");
+  // The images are in the order of the README, and the states in the one of the answers.
+  const brokenAddresses = [...images.keys()].filter((address) => states.get(address) === "broken");
   return {
     found,
     broken: found.filter(({ state }) => state === "broken"),
