@@ -12,7 +12,7 @@ export default {
   states: { broken: "Rota", works: "Funciona", unsure: "Sin respuesta" },
   kept: { works: "Se queda como está.", unsure: "Tardó demasiado en responder, así que se queda como está. Prueba más tarde." },
   before: "Antes", after: "Después", nothing: "Quien visita el perfil no ve nada aquí.", sample: "Números de ejemplo. La acción dibuja los de verdad.", alt: (name) => `${name}, con números de ejemplo`,
-  ignored: (names) => `La tarjeta nueva no usa: ${names}.`, other: (user) => `Esta tarjeta es de ${user}.`, useOwn: (user) => `Mostrar los números de ${user}`,
+  ignored: (names) => `La tarjeta nueva no usa: ${names}.`, other: (user) => `Esta tarjeta es de ${user}.`, useOwn: (user) => `Mostrar los números de ${user}`, gone: (user, owner) => `Ya no hay ningún usuario llamado ${user} en GitHub, así que esta tarjeta muestra los números de ${owner}.`,
   jump: (n) => `${n === 1 ? "Repararla" : "Repararlas"} en 3 pasos`,
   layout: (name) => `El diseño "${name}" no está disponible, así que se dibuja como una lista.`,
   others: (n) => `${n === 1 ? "Hay otra imagen rota, pero aquí no hay tarjeta para ella." : `Hay otras ${n} imágenes rotas, pero aquí no hay tarjeta para ellas.`}`,

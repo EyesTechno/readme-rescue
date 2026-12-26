@@ -12,7 +12,7 @@ export default {
   states: { broken: "Rotta", works: "Funziona", unsure: "Nessuna risposta" },
   kept: { works: "Resta com'è.", unsure: "Ha impiegato troppo a rispondere, quindi resta com'è. Riprova più tardi." },
   before: "Prima", after: "Dopo", nothing: "Qui chi visita il profilo non vede nessuna immagine.", sample: "Numeri di esempio. L'azione disegna quelli veri.", alt: (name) => `${name}, con numeri di esempio`,
-  ignored: (names) => `La nuova scheda non usa: ${names}.`, other: (user) => `Questa scheda è di ${user}.`, useOwn: (user) => `Mostra invece i numeri di ${user}`,
+  ignored: (names) => `La nuova scheda non usa: ${names}.`, other: (user) => `Questa scheda è di ${user}.`, useOwn: (user) => `Mostra invece i numeri di ${user}`, gone: (user, owner) => `Su GitHub non c'è più nessun utente di nome ${user}, quindi questa scheda mostra i numeri di ${owner}.`,
   jump: (n) => `${n === 1 ? "Riparala" : "Riparale"} in 3 passaggi`,
   layout: (name) => `Il layout "${name}" non è disponibile, quindi la scheda è disegnata come un elenco.`,
   others: (n) => (n === 1 ? "Anche un'altra immagine è rotta, ma qui non c'è una scheda per lei." : `Anche altre ${n} immagini sono rotte, ma qui non c'è una scheda per loro.`),

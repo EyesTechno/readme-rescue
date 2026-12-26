@@ -12,7 +12,7 @@ export default {
   states: { broken: "Broken", works: "Works", unsure: "No answer" },
   kept: { works: "It stays as it is.", unsure: "It took too long to answer, so it stays as it is. Check again later." },
   before: "Before", after: "After", nothing: "Visitors see no picture here.", sample: "Example numbers. The action draws the real ones.", alt: (name) => `${name}, with example numbers`,
-  ignored: (names) => `Not used by the new card: ${names}.`, other: (user) => `This card is about ${user}.`, useOwn: (user) => `Show the numbers of ${user} instead`,
+  ignored: (names) => `Not used by the new card: ${names}.`, other: (user) => `This card is about ${user}.`, useOwn: (user) => `Show the numbers of ${user} instead`, gone: (user, owner) => `There is no user called ${user} on GitHub now, so this card shows the numbers of ${owner}.`,
   jump: (n) => `Repair ${n === 1 ? "it" : "them"} in 3 steps`,
   layout: (name) => `The layout "${name}" is not available, so it is drawn as a list.`,
   others: (n) => `${n} other image${n === 1 ? " is" : "s are"} broken too, but there is no card for ${n === 1 ? "it" : "them"} here.`,

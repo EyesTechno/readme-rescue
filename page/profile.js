@@ -33,6 +33,9 @@ export async function loadProfile(user) {
   try { readme = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); } catch { throw new Error(t.encoding); }
   const [, owner, repository, branch] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(file.html_url.slice(0, -encodeURI(file.path).length - 1)) || [];
 
+  // Whoever changed the name of the account but not the one of the repository has no README on the profile.
+  if (owner?.toLowerCase() !== repository?.toLowerCase()) throw new Error(t.missing);
+
   // GitHub shows other people's images through its own proxy. Asking there gives what visitors see, and the other servers never see this visitor.
   const images = new Map();
   for (const image of new DOMParser().parseFromString(html, "text/html").querySelectorAll("img, source")) {
@@ -41,6 +44,9 @@ export async function loadProfile(user) {
   }
   return { readme, path: file.path, owner, repository, branch, images };
 }
+
+// False only if GitHub says that there is no user with that name, or that it is an organization. The action cannot draw either.
+export const isUser = (user) => api(`users/${encodeURIComponent(user)}`, "application/vnd.github+json").then((body) => JSON.parse(body).type === "User", (error) => !error.missing);
 
 // A file or a folder of the profile repository as it is now, or null if it is not there.
 const read = ({ owner, repository, branch }, path, accept) => api(`repos/${owner}/${repository}/contents/${path}?ref=${encodeURIComponent(branch)}`, accept, true).catch((error) => { if (error.missing) return null; throw error; });
