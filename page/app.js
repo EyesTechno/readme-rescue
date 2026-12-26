@@ -1,17 +1,16 @@
 import { $, el, say } from "./dom.js";
 import { NAMES, lang, setLang, t } from "./i18n.js";
 import { cards, services } from "./list.js";
-import { check, isUser, loadProfile, same, savedWorkflow } from "./profile.js";
+import { check, isUser, loadProfile, savedWorkflow } from "./profile.js";
 import { own, steps } from "./steps.js";
 import { today } from "../src/days.js";
 import { example } from "../src/example.js";
-import { removal } from "../src/edit.js";
 import { findImages } from "../src/images.js";
-import { asOwn, canBeOwn, findCards } from "../src/rewrite.js";
+import { cleanUser, isName } from "../src/profile.js";
+import { examine, removals } from "../src/rescue.js";
+import { asOwn, canBeOwn } from "../src/rewrite.js";
 
 let turn = 0;
-
-const shown = (one) => same(one.seen ?? one.url);
 
 function preview(card, options, login) {
   const now = new Date(), svg = card.render(example(login, today(now)), options, { now });
@@ -52,29 +51,11 @@ async function rescue(user) {
   $("intro").hidden = true;
   say(t.checking);
   try {
-    const profile = await loadProfile(user), { owner, readme, images } = profile;
+    const profile = await loadProfile(user), { owner, readme } = profile;
     if (mine !== turn) return;
-    // Only what GitHub really shows as an image counts.
-    let found = findCards(readme, { services, cards, owner }).filter((one) => one.card && images.has(shown(one)));
-    const states = new Map(), list = [...images];
-    let done = 0;
-    say(t.loading(0, list.length));
-    await Promise.all(Array.from({ length: 6 }, async () => {
-      for (let one = list.shift(); one; one = list.shift()) {
-        const [address, proxy] = one;
-        states.set(address, await check(proxy));
-        if (mine === turn) say(t.loading(++done, images.size));
-      }
-    }));
-    if (mine !== turn) return;
-    for (const one of found) one.state = states.get(shown(one));
-    // A card of an account that changed its name, or that is not there any more, cannot be drawn. It gets the numbers of the owner.
-    const others = [...new Set(found.filter((one) => one.state === "broken" && canBeOwn(one, owner)).map((one) => one.user))];
-    const gone = new Set((await Promise.all(others.map(async (name) => (await isUser(name) ? [] : [name])))).flat());
-    if (mine !== turn) return;
-    found = found.map((one) => (one.state === "broken" && canBeOwn(one, owner) && gone.has(one.user) ? { ...asOwn(one, owner), gone: one.user } : one));
-    const broken = found.filter((one) => one.state === "broken"), known = new Set(found.map(shown));
-    const rest = [...states].filter(([address, state]) => state === "broken" && !known.has(address)).map(([address]) => address);
+    const seen = await examine(profile, { services, cards, check, isUser, progress: (done, all) => say(t.loading(done, all)), stopped: () => mine !== turn });
+    if (!seen) return;
+    const { found, broken, rest } = seen;
 
     const [before, saved] = await Promise.all([own(profile), broken.length ? savedWorkflow(profile) : null]);
     if (mine !== turn) return;
@@ -88,8 +69,8 @@ async function rescue(user) {
     const all = findImages(readme);
     // Taking an image out is always a choice, because it can also be down only for a while.
     const other = (address) => {
-      const pieces = all.filter((one) => shown(one) === address).map((one) => removal(readme, one));
-      return el("li", {}, address, pieces.length && pieces.every(Boolean) ? tick(t.remove, (yes) => { if (yes) out.set(address, pieces); else out.delete(address); update(); }, address) : null);
+      const pieces = removals(readme, address, all);
+      return el("li", {}, address, pieces ? tick(t.remove, (yes) => { if (yes) out.set(address, pieces); else out.delete(address); update(); }, address) : null);
     };
     const order = { broken: 0, unsure: 1, works: 2 };
     $("result").append(...[
@@ -107,7 +88,7 @@ async function rescue(user) {
 
 function open(user, push) {
   $("user").value = user;
-  if (!/^[a-z\d](?:[a-z\d_-]{0,38})$/i.test(user)) return say(t.invalid);
+  if (!isName(user)) return say(t.invalid);
   if (push) history.pushState(null, "", "?user=" + user);
   return rescue(user);
 }
@@ -128,6 +109,6 @@ $("user").placeholder = $("user").ariaLabel = t.user;
 $("lang").ariaLabel = t.language;
 $("lang").append(...Object.entries(NAMES).map(([value, textContent]) => el("option", { value, textContent, selected: value === lang })));
 $("lang").addEventListener("change", (event) => setLang(event.target.value));
-$("form").addEventListener("submit", (event) => { event.preventDefault(); open($("user").value.trim().replace(/^@|^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+).*$/i, "$1"), true); });
+$("form").addEventListener("submit", (event) => { event.preventDefault(); open(cleanUser($("user").value), true); });
 addEventListener("popstate", start);
 start();

@@ -13,6 +13,8 @@ To see the page, run `npm start` and open http://localhost:8124. To test it in a
 | `themes/` | The colours of the original projects |
 | `src/` | What they share, and the action |
 | `page/` | The page. Its texts are in `page/texts/`, one file per language |
+| `mcp/` | The MCP server. `src/profile.js` and `src/rescue.js` have what it shares with the page |
+| `released/` | The cards of the version that new workflows use. Do not edit them: `node pin.js` writes them |
 | `demo/` | Cards drawn by the action. Do not edit them |
 
 There is no list of cards or services to update, so changes do not collide.
@@ -73,4 +75,4 @@ Copy `src/languages/es.js`, translate it, and add it to `src/words.js`. A test s
 
 1. Merge everything and wait for the tests.
 2. Create the tag on that commit.
-3. Put the commit and the version in `src/release.js`, so new workflows use it. The published page has the cards of that version, so what is new in `cards/`, `src/` and `themes/` shows there after this step. To see it as published, run `node build.js --released`.
+3. Put the commit and the version in `src/release.js`, so new workflows use it, and run `node pin.js`. The published page and the MCP server have the cards of that version, so what is new in `cards/`, `src/` and `themes/` shows there after this step. To see it as published, run `node build.js --released`.
