@@ -27,7 +27,6 @@ The colours are GitHub's. One that is almost like the card, as PowerShell on a d
 | `size_weight`, `count_weight` | How much the bytes and the number of repositories count. By default 1 and 0 |
 | `hide_progress` | `true` to leave out the bars, or the ring of `donut` |
 | `stats_format` | `bytes` to show the size, like 1.5 KB, and not the percentage. The bars and the order stay the same |
+| `locale` | `es` for Spanish, `pt` for Portuguese. With another one the card is in English, and the page says so |
 | `hide_title`, `hide_border` | `true` or `false` |
 | `custom_title`, `card_width`, `border_radius` | How it looks. `donut` is 50 wider than `card_width`, as in the original |
-
-Not available: `locale`.

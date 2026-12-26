@@ -22,8 +22,7 @@ The current streak is still alive if today has no contributions yet. Days end at
 | `timezone` | Like `Europe/Madrid` |
 | `starting_year` | Do not count the years before |
 | `hide_total_contributions`, `hide_current_streak`, `hide_longest_streak`, `hide_border` | `true` or `false` |
+| `locale` | `es` for Spanish, `pt` for Portuguese. With another one the card is in English, and the page says so |
 | `short_numbers`, `card_width`, `card_height`, `border_radius` | How it looks |
 
 `card_height` is 195, and at least 170.
-
-Not available: `locale`.

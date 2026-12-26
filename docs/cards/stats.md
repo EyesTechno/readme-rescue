@@ -35,6 +35,7 @@ The rank uses the [formula of github-readme-stats](../../src/rank.js), so it doe
 | `custom_title` | Another title |
 | `number_format` | `long` for 12,345 and not 12.3k |
 | `number_precision` | `0`, `1` or `2` digits after the point in the short numbers: 12k, 12.3k or 12.34k. Those under 1,000 stay whole |
+| `locale` | `es` for Spanish, `pt` for Portuguese. With another one the card is in English, and the page says so |
 | `text_bold`, `line_height`, `card_width`, `border_radius` | How it looks |
 
-Not available: `locale` and `rank_icon=github`, which put GitHub's logo in the ring: the letter stays.
+Not available: `rank_icon=github`, which put GitHub's logo in the ring: the letter stays.

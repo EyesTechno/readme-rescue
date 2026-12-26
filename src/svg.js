@@ -83,12 +83,12 @@ const paint = (set, prefix = "") => Object.entries(set).filter(([role]) => role 
 const solid = ({ stops: [one] }) => ink("fill", one);
 
 // The whole file. "body" is already SVG: the card escapes its own texts.
-export function frame({ width: wide, height, title, description, sets, body, border = true, radius = 6, card = true, css = "" }) {
+export function frame({ width: wide, height, title, description, sets, body, border = true, radius = 6, card = true, css = "", lang }) {
   const [first, dark] = sets, back = first.background, gradient = back.stops.length > 1;
   const stops = gradient ? `<defs><linearGradient id="back" gradientTransform="rotate(${round(back.angle)} .5 .5)">${back.stops.map((one, i) => `<stop offset="${round(i / (back.stops.length - 1))}" stop-color="${hex(one)}" stop-opacity="${round(one[3])}"/>`).join("")}</linearGradient></defs>` : "";
   const style = `text{font-family:${FONT}}.back{${gradient ? "fill:url(#back)" : solid(back)}}${paint(first)}` + (dark ? `@media(prefers-color-scheme:dark){.back{${solid(dark.background)}}${paint(dark)}}` : "") + css;
   return `<!-- ${MARK} -->
-<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${height}" viewBox="0 0 ${wide} ${height}" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${height}" viewBox="0 0 ${wide} ${height}" role="img"${lang ? ` lang="${lang}"` : ""} aria-labelledby="title description">
 <title id="title">${escape(title)}</title>
 <desc id="description">${escape(description)}</desc>
 <style>${style}</style>

@@ -74,7 +74,7 @@ Each line is a file and its card, with the options after `?`. If you write anoth
 - It does not change cards that work, images it does not know, or links.
 - A card that loads but shows an error counts as working, because the page cannot read it.
 - It does not count private repositories. No personal token means no private numbers, except the contributions you chose to show on your profile.
-- The cards are in English.
+- The cards are in English. Stats, languages and streak can also be in Spanish or Portuguese, with `locale=es` or `locale=pt`.
 - GitHub stops scheduled workflows in repositories without activity for 60 days. If it happens, turn it on again in the Actions tab.
 
 ## Other ways
