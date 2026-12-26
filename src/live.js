@@ -3,6 +3,7 @@ export const LIVE = {
   stats: "github-stats-extended.vercel.app",
   "top-langs": "github-stats-extended.vercel.app",
   pin: "github-stats-extended.vercel.app",
+  wakatime: "github-stats-extended.vercel.app",
   "activity-graph": "github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev",
   streak: "streak-stats.demolab.com",
   trophies: "github-trophies.vercel.app",

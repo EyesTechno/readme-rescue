@@ -51,7 +51,7 @@ test("every service replaces with a card that exists", () => {
   for (const service of services) assert.ok(cards.some((card) => card.id === service.card), service.id);
 });
 test("only one service takes each address", () => {
-  for (const address of ["https://github-readme-stats.vercel.app/api?username=a", "https://github-readme-stats.vercel.app/api/top-langs/?username=a", "https://github-readme-stats.vercel.app/api/pin/?username=a&repo=b", "https://github-contributor-stats.vercel.app/api?username=a", "https://streak-stats.demolab.com?user=a", "https://github-profile-trophy.vercel.app/?username=a", "https://github-readme-activity-graph.vercel.app/graph?username=a"]) assert.equal(services.filter((one) => one.matches(new URL(address))).length, 1, address);
+  for (const address of ["https://github-readme-stats.vercel.app/api?username=a", "https://github-readme-stats.vercel.app/api/top-langs/?username=a", "https://github-readme-stats.vercel.app/api/pin/?username=a&repo=b", "https://github-contributor-stats.vercel.app/api?username=a", "https://github-readme-stats.vercel.app/api/wakatime?username=a", "https://streak-stats.demolab.com?user=a", "https://github-profile-trophy.vercel.app/?username=a", "https://github-readme-activity-graph.vercel.app/graph?username=a"]) assert.equal(services.filter((one) => one.matches(new URL(address))).length, 1, address);
 });
 test("the page waits for the version that can draw a card", () => {
   assert.deepEqual([{}, { since: "0.2.0" }, { since: "0.10.0" }, { since: "1.0.0" }].map((card) => isReleased(card, "0.2.1")), [true, true, false, false]);

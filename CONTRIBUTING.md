@@ -29,6 +29,7 @@ export default {
   user: "user", // the option with the username
   matches: (url) => /streak-stats/.test(url.hostname) && url.pathname === "/",
   noEffect: ["disable_animations"], // options that can go without telling anyone
+  site: "WakaTime", // only if the username is of another site and not of GitHub
 };
 ```
 
@@ -45,7 +46,7 @@ export default {
   since: "0.2.0", // the next version. The page does not offer the card until then
   options: ["theme"], // the ones it uses. The page says which others are lost
   accepts: (name, value) => true, // optional: false for a value it cannot draw, so the page says it
-  needs: (options) => ["repositories"], // also "years", "repository:name" and "contributed". "user" is there too
+  needs: (options) => ["repositories"], // also "years", "repository:name", "contributed" and "wakatime". "user" is there too
   render: (data, options, { now }) => "<svg>…</svg>",
 };
 ```

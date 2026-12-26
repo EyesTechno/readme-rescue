@@ -30,8 +30,8 @@ export function findCards(readme, { services, cards, owner }) {
   });
 }
 
-// The same card with the numbers of the owner. Not for a card about one repository, because the owner has another list of them.
-export const canBeOwn = (one, owner) => one.user.toLowerCase() !== owner.toLowerCase() && !one.card.options.includes("repo");
+// The same card with the numbers of the owner. Not for a card about one repository, because the owner has another list of them, nor with a name of another site.
+export const canBeOwn = (one, owner) => one.user.toLowerCase() !== owner.toLowerCase() && !one.service.site && !one.card.options.includes("repo");
 export function asOwn(one, owner) {
   const { username, ...options } = one.options, query = new URLSearchParams(one.query);
   query.delete("username");

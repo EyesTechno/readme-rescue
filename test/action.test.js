@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { run } from "../src/action.js";
 import { client } from "../src/github.js";
+import { wakatime } from "../src/wakatime.js";
 import { MARK } from "../src/svg.js";
 import { NOW, data, texts } from "./helpers.js";
 
@@ -103,6 +104,26 @@ test("asks again by halves when a year has too many repositories", async () => {
   await go(hub, "a.svg: contributed");
   assert.equal(hub.asked.filter((query) => query.includes("commitContributionsByRepository")).length, 3);
   assert.ok(texts(hub.files["a.svg"]).includes("6 commits"), "3 in each half, and nothing of the first answer");
+});
+test("reads WakaTime without giving it the token, and only once", async () => {
+  const hub = github(), seen = [], fetch = async (url, init) => {
+    if (!url.startsWith("https://wakatime.com/")) return hub.fetch(url, init);
+    seen.push([url, init.headers.Authorization]);
+    return answer({ data: { range: "last_7_days", human_readable_range: "last week", is_language_usage_visible: true, is_up_to_date: true, languages: [{ name: "Go", total_seconds: 3700 }] } });
+  };
+  const { code } = await go({ fetch }, "a.svg: wakatime?username=some+one\nb.svg: wakatime?username=some+one&layout=compact");
+  assert.equal(code, 0);
+  assert.deepEqual(seen, [["https://wakatime.com/api/v1/users/some%20one/stats", undefined]]);
+  assert.deepEqual(texts(hub.files["a.svg"]), ["WakaTime, last 7 days", "Go", "1 h 1 min"]);
+});
+test("waits while WakaTime is counting, and says what went wrong", async () => {
+  const counting = { data: { is_language_usage_visible: true, is_up_to_date: false, percent_calculated: 0, languages: [] } };
+  const read = async (...answers) => { let times = 0; const result = await wakatime("x", { wait, fetch: async () => answer(...answers[Math.min(times++, answers.length - 1)]) }).catch((error) => error.message); return [result, times]; };
+  assert.deepEqual(await read([counting, 202]), ["WakaTime is still counting. The next run will try again.", 3]);
+  assert.deepEqual(await read([{}, 404]), ['There is no public WakaTime profile called "x".', 1]);
+  assert.deepEqual(await read([{}, 500]), ["WakaTime answered: error 500", 3]);
+  const [result, times] = await read([counting, 202], [{ data: { ...counting.data, languages: [{ name: "Go", total_seconds: 60 }] } }, 202]);
+  assert.deepEqual([result.languages, times], [[{ name: "Go", seconds: 60 }], 2]);
 });
 test("retries when someone pushed in the meantime", async () => {
   const hub = github({ stale: 1 });

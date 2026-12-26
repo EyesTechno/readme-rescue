@@ -16,7 +16,7 @@ export async function run(env, { fetch, wait, now = new Date(), log = console.lo
 
   for (const { file, card, options } of list) {
     try {
-      const login = options.username || owner, read = (accounts[login.toLowerCase()] ??= account(graphql, login));
+      const login = options.username || owner, read = (accounts[login.toLowerCase()] ??= account(graphql, login, { fetch, wait }));
       files.push({ file, svg: card.render(await read(card.needs(options)), options, { now }) });
     } catch (error) {
       problems.push(`${file}: ${error.message}`);

@@ -8,6 +8,7 @@ The drawings and the code of the cards are our own. These parts come from other 
 | [github-profile-trophy](https://github.com/ryo-ma/github-profile-trophy), Copyright (c) 2020 ryo-ma | Colours of the themes, in `themes/trophies.js`. What each rank needs, in `cards/trophies.js` |
 | [github-readme-streak-stats](https://github.com/DenverCoder1/github-readme-streak-stats), Copyright (c) 2020 Jonah Lawrence | Colours of the themes, in `themes/streak.js` |
 | [github-readme-activity-graph](https://github.com/Ashutosh00710/github-readme-activity-graph), Copyright (c) 2020 Ashutosh Dwivedi | Colours of the themes, in `themes/activity-graph.js` |
+| [Linguist](https://github.com/github-linguist/linguist), Copyright (c) 2017 GitHub, Inc. | Colours of the languages, in `src/language-colors.js` |
 
 All of them are under this license:
 

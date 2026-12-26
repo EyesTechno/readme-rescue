@@ -22,7 +22,7 @@ function cardItem(one, owner, choose) {
   const host = new URL(one.url).hostname, layout = one.options.layout, notes = [];
   let picture = one.state === "broken" ? preview(one.card, one.options, one.user) : null, choice = null;
   if (one.state === "broken") {
-    if (one.user.toLowerCase() !== owner.toLowerCase()) notes.push(t.other(one.user));
+    if (!one.service.site && one.user.toLowerCase() !== owner.toLowerCase()) notes.push(t.other(one.user));
     if (canBeOwn(one, owner)) choice = tick(t.useOwn(owner), (yes) => {
       const now = yes ? asOwn(one, owner) : one, next = preview(now.card, now.options, now.user);
       picture.replaceWith(next);
