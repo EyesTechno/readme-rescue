@@ -37,3 +37,10 @@ test("shows the icons only if asked", () => {
   assert.doesNotMatch(draw(card), /icon-line" fill/);
   assert.equal(draw(card, { show_icons: "true" }).match(/icon-line" fill/g).length, 5);
 });
+test("shows the percentage of the rank if asked, and the letter with the logo it does not have", () => {
+  const percentile = draw(card, { rank_icon: "percentile" });
+  assert.deepEqual(texts(percentile).slice(-2), ["Top", "24.8%"]);
+  assert.match(percentile, /Rank: top 24\.8%/);
+  assert.equal(texts(draw(card, { rank_icon: "github" })).at(-1), "A");
+  assert.deepEqual(["default", "percentile", "github"].map((value) => card.accepts("rank_icon", value)), [true, true, false]);
+});

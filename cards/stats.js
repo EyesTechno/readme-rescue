@@ -23,7 +23,9 @@ const ICONS = {
 export default {
   id: "stats",
   name: "Stats",
-  options: ["theme", "title_color", "text_color", "icon_color", "border_color", "ring_color", "bg_color", "hide_border", "hide_title", "custom_title", "hide_rank", "hide", "show", "show_icons", "include_all_commits", "commits_year", "exclude_repo", "border_radius", "card_width", "line_height", "number_format", "text_bold"],
+  options: ["theme", "title_color", "text_color", "icon_color", "border_color", "ring_color", "bg_color", "hide_border", "hide_title", "custom_title", "hide_rank", "rank_icon", "hide", "show", "show_icons", "include_all_commits", "commits_year", "exclude_repo", "border_radius", "card_width", "line_height", "number_format", "text_bold"],
+  // "github" was its logo in the ring, and that is not ours to draw.
+  accepts: (name, value) => name !== "rank_icon" || ["default", "percentile"].includes(value),
   needs: (options) => (yes(options.include_all_commits) || options.commits_year ? ["repositories", "years"] : ["repositories"]),
 
   render({ user, repositories, years }, options) {
@@ -48,7 +50,7 @@ export default {
     const line = number(options.line_height, 25, 18, 60), top = titled ? 66 : 36, bold = !no(options.text_bold);
     const wide = Math.round(number(options.card_width, ring ? 450 : 320, ring ? 340 : 280, 1200)), height = Math.round(Math.max(top + rows.length * line + 4, ring ? (titled ? 150 : 120) : 0));
     const title = options.custom_title || `${possessive(owner(user))} GitHub stats`, right = ring ? wide - 150 : wide - 25;
-    const { level, top: percent } = rank({ commits, pullRequests: user.pullRequests, issues: user.issues, reviews: user.reviews, stars, followers: user.followers }, all);
+    const inTop = options.rank_icon === "percentile", { level, top: percent } = rank({ commits, pullRequests: user.pullRequests, issues: user.issues, reviews: user.reviews, stars, followers: user.followers }, all);
     const shown = (value) => (typeof value === "string" ? value : options.number_format === "long" ? full(value) : short(value));
 
     const body = rows.map(([id, label, value, icon = id], i) => {
@@ -59,12 +61,14 @@ export default {
     if (titled) body.unshift(heading(title, 25, 35, wide - 50));
     if (ring) {
       const x = wide - 72, y = height / 2 + (titled ? 10 : 0), around = 2 * Math.PI * 40;
-      body.push(`<g fill="none" stroke-width="6" class="ring-line"><circle cx="${x}" cy="${y}" r="40" opacity=".2"/><circle cx="${x}" cy="${y}" r="40" stroke-linecap="round" stroke-dasharray="${round(around * (100 - percent) / 100)} ${round(around)}" transform="rotate(-90 ${x} ${y})"/></g>`, text("text", x, y + 9, 26, level, { bold: true, anchor: "middle" }));
+      body.push(`<g fill="none" stroke-width="6" class="ring-line"><circle cx="${x}" cy="${y}" r="40" opacity=".2"/><circle cx="${x}" cy="${y}" r="40" stroke-linecap="round" stroke-dasharray="${round(around * (100 - percent) / 100)} ${round(around)}" transform="rotate(-90 ${x} ${y})"/></g>`, ...(inTop
+        ? [text("text", x, y - 8, 12, "Top", { anchor: "middle" }), text("text", x, y + 13, 18, `${percent.toFixed(1)}%`, { bold: true, anchor: "middle" })]
+        : [text("text", x, y + 9, 26, level, { bold: true, anchor: "middle" })]));
     }
     return frame({
       width: wide, height, title, sets: palette(options, { themes, roles }), body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 50),
-      description: [...rows.map(([, label, value]) => `${label}: ${typeof value === "string" ? value : full(value)}`), ring && `Rank: ${level}`].filter(Boolean).join(". "),
+      description: [...rows.map(([, label, value]) => `${label}: ${typeof value === "string" ? value : full(value)}`), ring && (inTop ? `Rank: top ${percent.toFixed(1)}%` : `Rank: ${level}`)].filter(Boolean).join(". "),
     });
   },
 };
