@@ -247,6 +247,14 @@ test("only asks GitHub", async ({ page }) => {
   expect([...hosts].sort()).toEqual(["api.github.com", "camo.githubusercontent.com", "localhost"]);
 });
 
+for (const language of ["fr", "it", "pt"]) test(`fits the screen in ${language}`, async ({ page }) => {
+  await page.addInitScript((one) => localStorage.setItem("readme-rescue-lang", one), language);
+  await page.goto("/?user=octocat");
+  await expect(page.locator("#repair")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", language);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 for (const path of ["/", "/?user=octocat"]) test(`is accessible and fits the screen: ${path}`, async ({ page }) => {
   await page.goto(path);
   if (path !== "/") {
