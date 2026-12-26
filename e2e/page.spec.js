@@ -226,6 +226,13 @@ test("removes a broken image when there are no cards to repair", async ({ page }
   await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
 });
 
+test("finds a broken image that is on GitHub", async ({ page }) => {
+  await page.goto("/?user=snake");
+  await expect(page.getByText("1 other image is broken too")).toBeVisible();
+  await page.getByLabel("Remove it from the README").check();
+  expect(await download(page)).toBe("# Hi\n\n");
+});
+
 test("goes to the steps", async ({ page }) => {
   await page.goto("/?user=octocat");
   await page.getByRole("link", { name: "Repair them in 3 steps" }).click();

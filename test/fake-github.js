@@ -5,6 +5,7 @@ import { workflow } from "../src/workflow.js";
 const STATS = "https://github-readme-stats.vercel.app/api";
 const STREAK = "https://streak-stats.demolab.com/?user=octocat";
 const LOGO = "https://example.com/logo.svg";
+const FILES = "https://raw.githubusercontent.com/hosted/hosted";
 
 export const README = [
   "# Hi 👋",
@@ -30,6 +31,7 @@ const READMES = {
   newname: `![](${STATS}?username=oldname)`,
   huge: "a".repeat(200001),
   slow: "![](https://example.com/slow.svg)",
+  hosted: `![](${FILES}/output/snake.svg)\n\n![](${FILES}/main/large.gif)`,
   asleep: "![](https://github-readme-stats-asleep.vercel.app/api?username=asleep)",
 };
 const WORKFLOWS = {
@@ -61,10 +63,17 @@ function answerImage(path, signal) {
   return new Response('<svg xmlns="http://www.w3.org/2000/svg"/>', { headers: { "content-type": "image/svg+xml" } });
 }
 
+// GitHub gives its own files without the proxy, and the largest ones without a type.
+function answerFile(path) {
+  if (!path.endsWith("/main/large.gif")) return new Response("404: Not Found", { status: 404 });
+  return new Response("GIF89a", { headers: { "content-type": "application/octet-stream" } });
+}
+
 // The README as GitHub draws it: only its images matter here.
 function toHtml(readme) {
   const addresses = Array.from(readme.replaceAll("&amp;", "&").matchAll(/https:[^\s")]+/g), ([address]) => address);
   const images = addresses.map((address) => {
+    if (address.startsWith(FILES)) return `<p><img src="${address}" style="max-width: 100%;"></p>`;
     const original = address.replaceAll("&", "&amp;");
     return `<p><img src="${proxyOf(address)}" alt="a &gt; b" data-canonical-src="${original}" style="max-width: 100%;"></p>`;
   });
@@ -115,6 +124,7 @@ globalThis.fetch = async (address, options = {}) => {
   };
   console.error(`ASKED ${JSON.stringify(asked)}`);
   if (url.hostname === "camo.githubusercontent.com") return answerImage(url.pathname, options.signal);
+  if (url.hostname === "raw.githubusercontent.com") return answerFile(url.pathname);
   if (url.hostname === "api.github.com") return answerApi(url, options);
   throw new Error(`Nothing should ask ${url.hostname}`);
 };

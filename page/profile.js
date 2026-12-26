@@ -53,7 +53,7 @@ function tags(html) {
   return Array.from(images, (image) => ({
     source: image.localName === "source",
     original: image.dataset.canonicalSrc,
-    proxy: image.getAttribute("src") || image.getAttribute("srcset"),
+    shown: image.getAttribute("src") || image.getAttribute("srcset") || undefined,
   }));
 }
 

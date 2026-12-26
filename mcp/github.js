@@ -1,6 +1,6 @@
-// Asks GitHub's public API, and its image proxy, for the MCP server. It never writes anything there.
+// Asks GitHub's public API, and the servers of its images, for the MCP server. It never writes anything there.
 import t from "../page/texts/en.js";
-import { proxied, reader, twice } from "../src/profile.js";
+import { reader, shownImages, twice } from "../src/profile.js";
 
 const API = "https://api.github.com/";
 const TIMEOUT = 15000;
@@ -35,7 +35,7 @@ async function readText(answer) {
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 const readEntities = (text) => text.replace(/&(amp|lt|gt|quot|#39);/g, (all, name) => ENTITIES[name]);
 
-// The images of GitHub's HTML, as { source, original, proxy }.
+// The images of GitHub's HTML, as { source, original, shown }.
 export function tags(html) {
   return Array.from(html.matchAll(/<(img|source)\b((?:[^<>"]|"[^"]*")*)>/gi), ([, name, inside]) => {
     const attributes = new Map();
@@ -45,7 +45,7 @@ export function tags(html) {
     return {
       source: name.toLowerCase() === "source",
       original: attributes.get("data-canonical-src"),
-      proxy: attributes.get("src") || attributes.get("srcset"),
+      shown: attributes.get("src") || attributes.get("srcset"),
     };
   });
 }
@@ -72,7 +72,8 @@ async function checkImage(address, signal) {
     if (answer.status === 429) return "unsure";
     if (answer.status === 504) return "late";
     const type = answer.headers.get("content-type") ?? "";
-    if (!type.startsWith("image/")) {
+    // GitHub gives no type to its largest files.
+    if (!type.startsWith("image/") && type !== "application/octet-stream") {
       await answer.body?.cancel();
       return "broken";
     }
@@ -191,7 +192,14 @@ export function github({ token = "", variable }) {
     async function loadText(user, readme) {
       tooLong(readme);
       const html = await ask("markdown", "text/html", signal, { mode: "gfm", text: readme });
-      return { readme, path: "README.md", owner: user, repository: user, branch: null, images: proxied(tags(html)) };
+      return {
+        readme,
+        path: "README.md",
+        owner: user,
+        repository: user,
+        branch: null,
+        images: shownImages(tags(html)),
+      };
     }
 
     return { ...profiles, loadProfile, loadText, check: twice((address) => checkImage(address, enough)) };
