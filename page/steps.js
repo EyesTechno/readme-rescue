@@ -1,19 +1,25 @@
 // What to do on GitHub to repair the profile.
-import { download, el, say } from "./dom.js";
+import { download, el } from "./dom.js";
 import { t } from "./i18n.js";
 import { pictures } from "./profile.js";
 import { FOLDER, ownPictures, rewrite } from "../src/rewrite.js";
 import { PATH, addCards, readWorkflow, workflow } from "../src/workflow.js";
 
-function copyButton(text, name) {
-  const button = el("button", { type: "button", textContent: t.copy, ariaLabel: `${t.copy}: ${name}` });
-  button.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(text); say(t.copied + ": " + name); button.textContent = t.copied; } catch { say(t.blocked); }
-    setTimeout(() => { button.textContent = t.copy; }, 2000);
-  });
-  return button;
-}
 const link = (text, href, main) => el("a", { className: "button" + (main ? " main" : ""), href, target: "_blank", rel: "noopener", textContent: text });
+const save = (text) => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard")));
+
+// Copies a text, and says if it could next to the button. With an address, the same click opens it.
+function copying(text, name, href) {
+  const said = el("p", { className: "answer", role: "status" });
+  const copy = async () => {
+    try { await save(text); said.textContent = `${t.copied}: ${name}`; } catch { said.textContent = t.blocked; }
+    said.classList.toggle("works", said.textContent !== t.blocked);
+  };
+  const button = href ? link(t.copyEdit, href, true) : el("button", { type: "button", textContent: t.copy, ariaLabel: `${t.copy}: ${name}` });
+  button.addEventListener("click", copy);
+  return { button, said };
+}
+const row = (said, ...buttons) => [el("div", { className: "buttons" }, ...buttons), said];
 const code = (text, name) => el("pre", { tabIndex: 0, role: "region", ariaLabel: name, textContent: text });
 
 const mark = (tag, words, line) => el(tag, {}, el("span", { className: "hidden", textContent: words }), line.trim());
@@ -64,16 +70,16 @@ function waiting(profile, list, open) {
 
 // The workflow can be new, one that this page wrote before, or one that somebody changed by hand.
 function first(list, owner, now, known, links) {
-  const step = (kids, ...buttons) => [[el("h3", { textContent: t.one }), ...kids, buttons.length ? el("div", { className: "buttons" }, ...buttons) : null], buttons.at(-1)];
-  const place = () => el("code", { textContent: PATH }), say = (text) => el("p", { textContent: text });
+  const say = (text) => el("p", { textContent: text }), title = el("h3", { textContent: t.one }), place = el("code", { textContent: PATH });
+  const whole = (file) => el("details", {}, el("summary", { textContent: t.wholeWorkflow }), code(file, t.workflow));
   if (now === null) {
-    const file = workflow(list, owner);
-    return step([say(t.oneText), place(), code(file, t.workflow)], copyButton(file, t.workflow), link(t.create, `${links.create}?filename=${encodeURIComponent(PATH)}&value=${encodeURIComponent(file)}`, true));
+    const file = workflow(list, owner), { button, said } = copying(file, t.workflow), open = link(t.create, `${links.create}?filename=${encodeURIComponent(PATH)}&value=${encodeURIComponent(file)}`, true);
+    return [[title, say(t.oneText), place, whole(file), ...row(said, open, button)], open];
   }
-  if (!known) return step([say(t.byHand), place(), code(list.join("\n"), t.lines)], copyButton(list.join("\n"), t.lines), link(t.edit, links.workflow, true));
-  const file = addCards(now, list);
-  if (file === now) return step([say(t.nothingNew)]);
-  return step([say(t.addText), place(), difference(added(now, file)), el("details", {}, el("summary", { textContent: t.wholeWorkflow }), code(file, t.workflow))], copyButton(file, t.workflow), link(t.edit, links.workflow, true));
+  const file = known ? addCards(now, list) : list.join("\n");
+  if (file === now) return [[title, say(t.nothingNew)]];
+  const { button, said } = copying(file, known ? t.workflow : t.lines, links.workflow);
+  return [[title, say(known ? t.addText : t.byHand), place, ...(known ? [difference(added(now, file)), whole(file)] : [code(file, t.lines)]), ...row(said, button)], button];
 }
 
 // "now" is the text of the workflow in the repository, or null.
@@ -83,14 +89,15 @@ export function steps(profile, broken, now) {
   const result = rewrite(readme, broken, { path, taken, known: known ?? undefined });
   const [one, open] = first(result.list, owner, now, known, { create: `${home}/new/${place}`, workflow: `${home}/edit/${place}/${PATH}` });
   const { look, answer } = waiting(profile, result.list, open);
+  const { button, said } = copying(result.readme, t.newReadme, `${home}/edit/${place}/${encodeURI(path)}`);
   return el("section", {},
-    el("h2", { textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }),
+    el("h2", { id: "repair", tabIndex: -1, textContent: t.steps }), el("p", { className: "soft", textContent: t.yours(owner) }),
     el("div", { className: "step" }, ...one),
     el("div", { className: "step" }, el("h3", { textContent: t.two }), el("p", { textContent: t.twoText }), answer,
       el("div", { className: "buttons" }, look, runs(profile))),
     el("div", { className: "step" }, el("h3", { textContent: t.three }), el("p", { textContent: t.threeText }), difference(changed(readme, result.readme)),
       el("details", {}, el("summary", { textContent: t.whole }), code(result.readme, t.newReadme)),
-      el("div", { className: "buttons" }, copyButton(result.readme, t.newReadme), el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) }), link(t.edit, `${home}/edit/${place}/${encodeURI(path)}`, true))));
+      ...row(said, button, el("button", { type: "button", textContent: t.download, onclick: () => download(result.readme, path.split("/").at(-1)) }))));
 }
 
 const runs = ({ owner, repository }) => link(t.runs, `https://github.com/${owner}/${repository}/actions/workflows/${PATH.split("/").at(-1)}`);
