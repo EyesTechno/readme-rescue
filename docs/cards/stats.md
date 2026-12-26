@@ -34,6 +34,7 @@ The rank uses the [formula of github-readme-stats](../../src/rank.js), so it doe
 | `rank_icon` | `percentile` to show "Top 25.0%" in the ring and not the letter. It comes from the same formula: it is not a real position among people |
 | `custom_title` | Another title |
 | `number_format` | `long` for 12,345 and not 12.3k |
+| `number_precision` | `0`, `1` or `2` digits after the point in the short numbers: 12k, 12.3k or 12.34k. Those under 1,000 stay whole |
 | `text_bold`, `line_height`, `card_width`, `border_radius` | How it looks |
 
-Not available: `number_precision`, `locale` and `rank_icon=github`, which put GitHub's logo in the ring: the letter stays.
+Not available: `locale` and `rank_icon=github`, which put GitHub's logo in the ring: the letter stays.

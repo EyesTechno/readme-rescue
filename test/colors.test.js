@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { behind, color, contrast, hex, legible } from "../src/color.js";
-import { background, fit, palette, short, width } from "../src/svg.js";
+import { background, bytes, fit, palette, short, width } from "../src/svg.js";
 import * as activity from "../themes/activity-graph.js";
 import * as stats from "../themes/readme-stats.js";
 import * as streak from "../themes/streak.js";
@@ -37,7 +37,8 @@ test("a white title on white becomes one that can be read", () => {
   const [set] = palette({ bg_color: "ffffff", title_color: "ffffff" }, { themes: stats, roles });
   assert.ok(contrast(set.title, color("ffffff")) >= 4.5);
 });
-test("short numbers never go over the real one", () => assert.deepEqual([999, 1000, 1999, 999999, 1250000].map(short), ["999", "1k", "1.9k", "999.9k", "1.2M"]));
+test("short numbers never go over the real one", () => assert.deepEqual([999, 1000, 1999, 999999, 1250000].map((one) => short(one)), ["999", "1k", "1.9k", "999.9k", "1.2M"]));
+test("sizes go from bytes to terabytes, and never over the real one", () => assert.deepEqual([1, 1023, 1024, 1536, 1048575, 1048576, 5e9, 2 ** 52].map(bytes), ["1 B", "1023 B", "1.0 KB", "1.5 KB", "1023.9 KB", "1.0 MB", "4.6 GB", "4096.0 TB"]));
 test("cuts what does not fit without breaking a letter", () => {
   assert.equal(fit("short", 14, 200), "short");
   const cut = fit("😀".repeat(50), 14, 100);

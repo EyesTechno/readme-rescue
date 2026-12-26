@@ -18,10 +18,19 @@ export function number(value, usual, low, high) {
 export const round = (value) => Math.round(value * 100) / 100;
 
 export const full = (value) => value.toLocaleString("en-US");
-// 1234 is 1.2k. It never rounds up to a number that was not reached.
-export function short(value) {
-  for (const [size, letter] of [[1e6, "M"], [1e3, "k"]]) if (value >= size) return `${Math.floor(value / size * 10) / 10}${letter}`;
+// 1234 is 1.2k. It never rounds up to a number that was not reached. "digits" are those after the point, always.
+export function short(value, digits) {
+  const times = 10 ** (digits ?? 1);
+  for (const [size, letter] of [[1e6, "M"], [1e3, "k"]]) if (value >= size) {
+    const cut = Math.floor(value * times / size) / times;
+    return `${digits === undefined ? cut : cut.toFixed(digits)}${letter}`;
+  }
   return String(value);
+}
+// 1536 is 1.5 KB, with 1024 bytes in each KB.
+export function bytes(value) {
+  const step = Math.min(4, Math.max(0, Math.floor(Math.log2(value) / 10)));
+  return step ? `${(Math.floor(value * 10 / 1024 ** step) / 10).toFixed(1)} ${["KB", "MB", "GB", "TB"][step - 1]}` : `${value} B`;
 }
 
 // About how wide a text is. Fonts change between computers, so it leaves some room.
