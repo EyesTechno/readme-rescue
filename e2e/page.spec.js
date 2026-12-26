@@ -13,6 +13,7 @@ const PROFILES = {
   octocat: { readme: README, images: [`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, `${S}/top-langs/?username=hubot&layout=spiral`, STREAK, "https://example.com/badge.svg"] },
   fine: { readme: `![](${STREAK})`, images: [STREAK] },
   counter: { readme: "# Hi\n\n<p>\n  <img src=\"https://example.com/visits.svg\">\n  text\n</p>\n", images: ["https://example.com/visits.svg"] },
+  picture: { readme: `<picture><source media="(prefers-color-scheme: dark)" srcset="${S}?username=picture&theme=dark&hide=issues,prs"><img src="${S}?username=picture"></picture>`, images: [`${S}?username=picture&theme=dark&hide=issues`, `${S}?username=picture`] },
   repaired: { readme: "![](profile-cards/stats.svg)", images: [] },
   plain: { readme: "Hi", images: [] },
 };
@@ -186,6 +187,14 @@ test("removes another broken image only if the person wants", async ({ page }) =
   await expect(changes.locator("ins")).toHaveCount(2);
   await choice.uncheck();
   await expect(changes).not.toContainText("badge.svg");
+});
+
+test("repairs both images of a picture, also with a comma in the address", async ({ page }) => {
+  await page.goto("/?user=picture");
+  await expect(status(page)).toHaveText("2 of 2 known cards on picture's profile are broken.");
+  await expect(page.getByText("other image is broken too")).toHaveCount(0);
+  await page.getByText("See the whole README").first().click();
+  await expect(page.getByRole("region", { name: "New README", exact: true })).toHaveText('<picture><source media="(prefers-color-scheme: dark)" srcset="profile-cards/stats.svg"><img src="profile-cards/stats-2.svg"></picture>');
 });
 
 test("removes a broken image when there are no cards to repair", async ({ page }) => {

@@ -20,6 +20,8 @@ test("finds the images of Markdown and HTML", () => {
   assert.deepEqual(urls("![](https://a.b/?x=1\\&y=2)"), ["https://a.b/?x=1&y=2"]);
   assert.deepEqual(urls(`<img\n  alt="a > b's" src = 'https://a.b/?x=1&amp;y=2' width=3><img src=https://a.b/2 />`), ["https://a.b/?x=1&y=2", "https://a.b/2"]);
   assert.deepEqual(urls(`<source media="x" srcset="https://a.b/1?h=a,b 1x, https://a.b/2 2x">`), ["https://a.b/1?h=a,b", "https://a.b/2"]);
+  assert.deepEqual(findImages('<source srcset="https://a.b/1?h=a,b&amp;c=d 1x">').map(({ url, seen }) => [url, seen]), [["https://a.b/1?h=a,b&c=d", "https://a.b/1?h=a"]]);
+  assert.equal(findImages('<source srcset="https://a.b/1, https://a.b/2 2x">')[0].seen, undefined);
   assert.deepEqual(urls("![one][pic]\n\n[pic]: https://a.b/1"), ["https://a.b/1"]);
 });
 test("does not take links, comments or code", () => {
