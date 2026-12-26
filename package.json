@@ -16,6 +16,8 @@
     "readme-rescue": "bin/readme-rescue.js"
   },
   "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "share": "node e2e/share.js",
     "start": "node e2e/server.js",
     "test": "node --test \"test/**/*.test.js\"",
@@ -28,6 +30,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@modelcontextprotocol/client": "2.6.0",
-    "@playwright/test": "^1.66.1"
+    "@playwright/test": "^1.66.1",
+    "prettier": "3.10.3"
   }
 }
