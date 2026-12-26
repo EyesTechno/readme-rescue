@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "readme-rescue",
   "display_name": "readme-rescue",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Finds the broken stat cards of a GitHub profile README and gives back the README with working ones",
   "long_description": "It says which images of a profile visitors cannot see, and gives the same README with only the addresses of the broken cards changed, and the GitHub Actions workflow that draws the new ones. It never writes to GitHub or to your computer: you save the texts. It only asks api.github.com and the image proxy of GitHub.",
   "author": {
