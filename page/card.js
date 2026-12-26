@@ -14,8 +14,8 @@ export function preview(card, options, login) {
 }
 
 // What visitors see now, next to the new picture.
-export function beforeAndAfter(picture) {
-  const nothing = el("div", { className: "gone", textContent: t.nothing });
+export function beforeAndAfter(picture, { showsError = false } = {}) {
+  const nothing = el("div", { className: "gone", textContent: showsError ? t.showsError : t.nothing });
   const sample = el("figcaption", { className: "soft", textContent: t.sample });
   return el(
     "div",
@@ -35,7 +35,7 @@ export function tickBox(text, onChange, about) {
 // The new picture and, for a card about somebody else, the choice to use the numbers of the owner.
 function repairPart(found, owner, onChoose) {
   let picture = preview(found.card, found.options, found.user);
-  const pair = beforeAndAfter(picture);
+  const pair = beforeAndAfter(picture, found);
   if (!canBeOwn(found, owner)) return { pair, choice: null };
 
   const choice = tickBox(t.useOwn(owner), (isOwn) => {

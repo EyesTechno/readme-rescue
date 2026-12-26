@@ -32,6 +32,7 @@ const READMES = {
   huge: "a".repeat(200001),
   slow: "![](https://example.com/slow.svg)",
   hosted: `![](${FILES}/output/snake.svg)\n\n![](${FILES}/main/large.gif)`,
+  failing: "![](https://github-readme-stats-failing.vercel.app/api?username=failing)",
   asleep: "![](https://github-readme-stats-asleep.vercel.app/api?username=asleep)",
 };
 const WORKFLOWS = {
@@ -55,12 +56,16 @@ const wait = (signal) =>
 // GitHub's proxy has the address of the image in its own one.
 const proxyOf = (address) => "https://camo.githubusercontent.com/" + Buffer.from(address).toString("hex");
 
+const svg = (size) =>
+  new Response(`<svg ${size} xmlns="http://www.w3.org/2000/svg"/>`, { headers: { "content-type": "image/svg+xml" } });
+
 function answerImage(path, signal) {
   const address = Buffer.from(path.slice(1), "hex").toString();
   if (address.includes("slow")) return wait(signal);
   if (address.includes("asleep")) return new Response("Error Fetching Resource", { status: 504 });
+  if (address.includes("failing")) return svg('width="495" height="120"');
   if (address !== STREAK) return new Response("Error", { status: 502, headers: { "content-type": "text/plain" } });
-  return new Response('<svg xmlns="http://www.w3.org/2000/svg"/>', { headers: { "content-type": "image/svg+xml" } });
+  return svg('width="495" height="195"');
 }
 
 // GitHub gives its own files without the proxy, and the largest ones without a type.

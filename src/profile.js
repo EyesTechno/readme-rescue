@@ -109,12 +109,12 @@ export function reader({ api, tags, t }) {
 export const PROXY_WAIT = 4000;
 
 // Asks twice before saying that an image is broken. "check" says "late" if the proxy did not wait more, and a server
-// that is late twice is not broken: nobody knows.
+// that is late twice is not broken: nobody knows. "error" is a picture that says that there was one.
 export const twice =
   (check) =>
   async (address, wait = 1500) => {
     const first = await check(address);
-    if (first !== "broken" && first !== "late") return first;
+    if (first === "works" || first === "unsure") return first;
     await new Promise((done) => setTimeout(done, wait));
     const second = await check(`${address}?again`);
     return second === "late" ? "unsure" : second;
