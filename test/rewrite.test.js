@@ -143,6 +143,17 @@ test("says nothing of options that the original did not read either", () => {
   assert.deepEqual(ignored(`${LANGUAGES}&no-frame=true&role=OWNER`), ["role"]);
   assert.deepEqual(ignored("https://streak-stats.demolab.com/?user=octocat&count_private=true"), []);
 });
+test("a name written with @ is the same name, also for the server that is alive", () => {
+  const text = `![](${S.replace("octocat", "@OctoCat")}&theme=dark) ![](${S.replace("octocat", "%40hubot")})`;
+  const [mine, other] = find(text);
+  assert.deepEqual([mine.user, mine.options, other.user], ["OctoCat", { theme: "dark" }, "hubot"]);
+  assert.deepEqual(change(text).list, [
+    "profile-cards/stats.svg: stats?theme=dark",
+    "profile-cards/stats-2.svg: stats?username=hubot",
+  ]);
+  const live = `https://${LIVE.stats}/api?username=`;
+  assert.equal(move(text, find(text)).readme, `![](${live}OctoCat&theme=dark) ![](${live}hubot)`);
+});
 test("an address without a user is not touched", () =>
   assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));
 
