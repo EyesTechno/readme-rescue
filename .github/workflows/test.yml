@@ -32,8 +32,8 @@ jobs:
         run: npm run format:check
   page:
     runs-on: ubuntu-latest
-    # The download of a browser can hang.
-    timeout-minutes: 10
+    # WebKit needs 140 MB of Ubuntu packages, and on some days their server is very slow.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
