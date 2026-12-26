@@ -52,6 +52,11 @@ test("the same card twice is one file, and another one gets a number", () => {
   assert.equal(readme, "![](profile-cards/stats.svg) ![](profile-cards/stats.svg) ![](profile-cards/stats-2.svg)");
   assert.equal(list.length, 2);
 });
+test("a card for only the light or the dark mode stays so", () => {
+  const { readme, list } = change(`![](${S}&theme=dark#gh-dark-mode-only) <img src="${S}#gh-light-mode-only"> ![](${S}#other)`);
+  assert.equal(readme, '![](profile-cards/stats.svg#gh-dark-mode-only) <img src="profile-cards/stats-2.svg#gh-light-mode-only"> ![](profile-cards/stats-2.svg)');
+  assert.deepEqual(list, ["profile-cards/stats.svg: stats?theme=dark", "profile-cards/stats-2.svg: stats"]);
+});
 test("only the cards it gets are replaced", () => {
   const text = `![](${S}) ![](${S}&theme=dark)`, [, second] = find(text);
   assert.equal(rewrite(text, [second]).readme, `![](${S}) ![](profile-cards/stats.svg)`);
