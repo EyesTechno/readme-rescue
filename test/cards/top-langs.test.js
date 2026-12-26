@@ -34,6 +34,18 @@ test("a slice goes clockwise from the top, and a whole one closes", () => {
   assert.equal(slice(100, 100, 50, 0, 0, 1), "M100 50A50 50 0 0 1 100 150A50 50 0 0 1 100 50z");
   assert.equal(slice(100, 100, 50, 30, 0, 1), "M100 50A50 50 0 0 1 100 150A50 50 0 0 1 100 50zM100 70A30 30 0 0 0 100 130A30 30 0 0 0 100 70z");
 });
+test("a colour like the one behind it gets a line around, and the rest do not", () => {
+  const change = data();
+  change.repositories = [{ ...repository("a", { PowerShell: 3, Go: 2 }) }];
+  Object.assign(change.repositories[0].languages[0], { color: "#012456" });
+  Object.assign(change.repositories[0].languages[1], { color: "#00ADD8" });
+  const lines = (options) => draw(card, options, change).match(/class="text-line"/g)?.length ?? 0;
+  assert.equal(lines({ theme: "dark" }), 1);
+  assert.equal(lines({ theme: "dark", layout: "compact" }), 2);
+  assert.equal(lines({ theme: "dark", layout: "pie" }), 2);
+  assert.equal(lines({ bg_color: "ffffff" }), 0);
+  assert.match(draw(card, { theme: "dark", layout: "pie" }, change), /fill="#00add8"\/><path[^>]*fill="#012456" class="text-line"/);
+});
 test("the shares are of the languages shown", () => {
   const total = texts(draw(card, { langs_count: "3" })).filter((one) => one.endsWith("%")).reduce((sum, one) => sum + parseFloat(one), 0);
   assert.ok(Math.abs(total - 100) < 0.02);
