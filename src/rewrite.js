@@ -42,6 +42,9 @@ export function asOwn(one, owner) {
 // The pictures from here that a README already shows.
 export const ownPictures = (readme) => [...new Set(Array.from(hideCode(readme).matchAll(new RegExp(`${FOLDER}/([\\w.-]+\\.svg)`, "g")), (match) => match[1]))];
 
+// GitHub shows an image with this ending only in light or only in dark mode, so it stays.
+const mode = (one) => /#gh-(?:dark|light)-mode-only$/.exec(one.url)?.[0] ?? "";
+
 // Replaces those cards and nothing else. The same card used twice is one file. "known" has the cards of a workflow written before, with their files, and "remove" the pieces to take out.
 export function rewrite(readme, found, { path = "README.md", taken = [], known = new Map(), remove = [] } = {}) {
   const files = new Map(known), used = new Set([...taken, ...known.values()]), list = new Set(), up = "../".repeat(path.split("/").length - 1);
@@ -57,7 +60,7 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
     list.add(`${file}: ${recipe}`);
     return { ...one, file };
   });
-  return { ...edit(readme, [...cards.map(({ start, end, file }) => ({ start, end, text: up + file })), ...remove]), cards, list: [...list] };
+  return { ...edit(readme, [...cards.map((one) => ({ start: one.start, end: one.end, text: up + one.file + mode(one) })), ...remove]), cards, list: [...list] };
 }
 
 // The other way: the same cards from another server. Only the server changes, and the user if it was asked for. A card that already uses it is left alone.
