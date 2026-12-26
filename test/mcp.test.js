@@ -97,6 +97,13 @@ test("does not say that a card is broken if its server did not answer in time", 
   assert.deepEqual([cards.shown[0].state, unanswered], ["unsure", 1]);
 });
 
+test("also looks at the images that are on GitHub", async (t) => {
+  const { check } = await start(t);
+  const { other_broken_images: images } = await check("hosted");
+  const snake = "https://raw.githubusercontent.com/hosted/hosted/output/snake.svg";
+  assert.deepEqual(images, { total: 1, shown: [{ address: snake, removable: true }] });
+});
+
 test("gives the README with only the broken addresses changed, and the workflow", async (t) => {
   const { repair } = await start(t);
   const { readme, workflow, steps, notes } = await repair("octocat");
@@ -269,9 +276,9 @@ test("reads the images in GitHub's HTML", () => {
     '<imgs src="x"><img src="https://c/3">',
   ].join("");
   assert.deepEqual(tags(html), [
-    { source: true, original: "https://a/1?b=1&c=2 1x", proxy: "https://c/1" },
-    { source: false, original: "https://a/2", proxy: "https://c/2" },
-    { source: false, original: undefined, proxy: "https://c/3" },
+    { source: true, original: "https://a/1?b=1&c=2 1x", shown: "https://c/1" },
+    { source: false, original: "https://a/2", shown: "https://c/2" },
+    { source: false, original: undefined, shown: "https://c/3" },
   ]);
 });
 

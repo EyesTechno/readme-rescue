@@ -92,7 +92,7 @@ The same check and repair, for any MCP client. It needs [Node.js](https://nodejs
 Both take a username. They also take the text of a README that is not on GitHub yet: it goes to GitHub's API, which says how it would look and does not save it.
 
 - It never writes to GitHub or to your computer. It gives the texts, and you save them.
-- It only asks `api.github.com` and GitHub's image proxy, and only offers cards that the version in the workflow can draw.
+- It only asks `api.github.com` and the servers where GitHub has the images, and only offers cards that the version in the workflow can draw.
 - GitHub allows 60 requests per hour without a token, and a call uses from 2 to 5, or more if the cards are about other accounts. At the limit, it says when to try again. To have more, put a token without any permission in the variable `README_RESCUE_TOKEN`. It reads no other token, and never shows it.
 - A README is written by someone else, and its text can try to give orders to the client that reads it. The results are data: look at the changes before you save them.
 - The page draws each image to know if it works. The server only looks at what the proxy answers, so a damaged picture counts as working.

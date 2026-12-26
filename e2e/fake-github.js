@@ -8,6 +8,8 @@ const ASLEEP = "https://github-readme-stats-asleep.vercel.app/api";
 const SILENT = "https://github-readme-stats-silent.vercel.app/api";
 const BADGE = "https://example.com/badge.svg";
 const VISITS = "https://example.com/visits.svg";
+// GitHub shows its own files without the proxy.
+const SNAKE = "https://raw.githubusercontent.com/snake/snake/output/snake.svg";
 const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
 
 export const README = [
@@ -34,6 +36,7 @@ const PROFILES = {
   },
   fine: { readme: `![](${STREAK})`, images: [STREAK] },
   counter: { readme: `# Hi\n\n<p>\n  <img src="${VISITS}">\n  text\n</p>\n`, images: [VISITS] },
+  snake: { readme: `# Hi\n\n![](${SNAKE})\n`, images: [SNAKE] },
   // GitHub cuts the first address at its comma.
   picture: {
     readme:
@@ -56,6 +59,7 @@ const PROXY = "https://camo.githubusercontent.com/";
 const toHtml = (images) =>
   images
     .map((address) => {
+      if (address === SNAKE) return `<img src="${address}">`;
       const proxy = PROXY + Buffer.from(address).toString("hex");
       return `<img src="${proxy}" data-canonical-src="${address.replaceAll("&", "&amp;")}">`;
     })
@@ -105,6 +109,7 @@ export async function fakeGitHub(page) {
   const repository = { pictures: null, workflow: null };
   const pathOf = (request) => new URL(request.url()).pathname;
   await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+  await page.route(SNAKE + "*", (route) => route.fulfill(missing));
   await page.route("https://api.github.com/**", (route) => {
     const request = route.request();
     return route.fulfill(answerApi(pathOf(request), request.headers().accept, repository));

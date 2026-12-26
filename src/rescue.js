@@ -17,8 +17,8 @@ async function checkAll(images, { check, progress, stopped }) {
   let done = 0;
   const work = async () => {
     while (waiting.length) {
-      const [address, proxy] = waiting.shift();
-      states.set(address, await check(proxy));
+      const [address, shownAddress] = waiting.shift();
+      states.set(address, await check(shownAddress));
       if (!stopped()) progress(++done, images.size);
     }
   };
