@@ -2,6 +2,8 @@
 import { readdir } from "node:fs/promises";
 
 export async function load(folder) {
-  const files = (await readdir(new URL(`../${folder}/`, import.meta.url))).filter((file) => file.endsWith(".js")).sort();
-  return Promise.all(files.map(async (file) => (await import(`../${folder}/${file}`)).default));
+  const all = await readdir(new URL(`../${folder}/`, import.meta.url));
+  const files = all.filter((file) => file.endsWith(".js")).sort();
+  const modules = await Promise.all(files.map((file) => import(`../${folder}/${file}`)));
+  return modules.map((module) => module.default);
 }

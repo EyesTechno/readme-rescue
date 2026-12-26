@@ -80,7 +80,9 @@ Witcher Script:ff0000|Wolfram Language:dd1100|Wollok:a23738|World of Warcraft Ad
 Xmake:22a079|XML:0060ac|XML Property List:0060ac|Xojo:81bd41|Xonsh:285eef|XQuery:5232e7|XSLT:eb8ceb|Xtend:24255d|Yacc:4b6c4b|YAML:cb171e|YARA:220000|
 YASnippet:32ab90|Yul:794932|ZAP:0d665e|ZenScript:00bcd1|Zephir:118f9e|Zig:ec915c|ZIL:dc75e5|Zimpl:d67711|Zmodel:ff7100`;
 
-const colors = new Map(LIST.split("|").map((one) => [one.slice(0, one.lastIndexOf(":")).trim().toLowerCase(), one.slice(-6)]));
+const colors = new Map(
+  LIST.split("|").map((one) => [one.slice(0, one.lastIndexOf(":")).trim().toLowerCase(), one.slice(-6)]),
+);
 
 // Names that other sites use for the same language.
 const SAME = { bash: "shell", docker: "dockerfile", jsx: "javascript", "vue.js": "vue" };
