@@ -28,11 +28,17 @@ ul.cards { list-style: none; margin: 0; padding: 0; }
 .cards p, .cards figcaption { font-size: 15px; margin: 8px 0 0; }
 .pair { display: grid; margin-top: 12px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
 .pair figure { margin: 0; }
+.pair figcaption { font-size: 15px; margin-top: 8px; }
+#intro .pair { margin: 28px 0 20px; }
+#repair { scroll-margin-top: 16px; }
+#repair:focus { outline: none; }
 .pair b { display: block; font-size: 15px; margin-bottom: 6px; }
 .gone { display: grid; place-items: center; text-align: center; min-height: 96px; padding: 12px; border: 2px dashed var(--line); border-radius: 8px; color: var(--soft); font-size: 15px; }
 .pair img { display: block; max-width: 100%; height: auto; }
 .answer { font-weight: 600; }
 .answer:empty { margin: 0; }
+.buttons + .answer { margin: 12px 0 0; }
+.buttons + .answer:empty { margin: 0; }
 .answer.works { color: var(--good); }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 pre { margin: 12px 0 0; padding: 12px; max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 13px/1.5 ui-monospace, monospace; white-space: pre; overflow-wrap: normal; }

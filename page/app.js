@@ -14,6 +14,10 @@ function preview(card, options, login) {
   return el("img", { src: "data:image/svg+xml," + encodeURIComponent(svg), alt: t.alt(card.name) });
 }
 
+const pair = (picture) => el("div", { className: "pair" },
+  el("figure", {}, el("b", { textContent: t.before }), el("div", { className: "gone", textContent: t.nothing })),
+  el("figure", {}, el("b", { textContent: t.after }), picture, el("figcaption", { className: "soft", textContent: t.sample })));
+
 function cardItem(one, owner) {
   const host = new URL(one.url).hostname, layout = one.options.layout, notes = [];
   if (one.state === "broken") {
@@ -24,9 +28,7 @@ function cardItem(one, owner) {
   return el("li", {},
     el("header", {}, el("h2", { textContent: one.service.name }), el("span", { className: "state " + one.state, textContent: t.states[one.state] })),
     el("p", { className: "soft", textContent: host }),
-    one.state === "broken" ? el("div", { className: "pair" },
-      el("figure", {}, el("b", { textContent: t.before }), el("div", { className: "gone", textContent: t.nothing })),
-      el("figure", {}, el("b", { textContent: t.after }), preview(one.card, one.options, one.user), el("figcaption", { className: "soft", textContent: t.sample }))) : null,
+    one.state === "broken" ? pair(preview(one.card, one.options, one.user)) : null,
     ...notes.map((note) => el("p", { textContent: note })));
 }
 
@@ -61,6 +63,7 @@ async function rescue(user) {
     say(!found.length ? (before ? (before.ok ? t.repaired(owner) : t.unfinished(owner)) : t.none(owner)) : broken.length ? t.found(owner, broken.length, found.length) : found.every((one) => one.state === "works") ? t.fine(owner, found.length) : t.found(owner, 0, found.length));
     const order = { broken: 0, unsure: 1, works: 2 };
     $("result").append(...[
+      broken.length ? el("p", {}, el("a", { className: "button main", href: "#repair", textContent: t.jump(broken.length), onclick: (event) => { event.preventDefault(); $("repair").scrollIntoView(); $("repair").focus({ preventScroll: true }); } })) : null,
       found.length ? el("ul", { className: "cards" }, ...[...found].sort((a, b) => order[a.state] - order[b.state]).map((one) => cardItem(one, owner))) : null,
       before?.box,
       others.length ? el("details", {}, el("summary", { textContent: t.others(others.length) }), el("ul", {}, ...others.map((address) => el("li", { textContent: address })))) : null,
@@ -89,11 +92,12 @@ function start() {
 }
 
 document.documentElement.lang = lang;
-for (const id of ["lead", "intro", "foot", "go"]) $(id).textContent = t[id];
+for (const id of ["lead", "foot", "go"]) $(id).textContent = t[id];
+$("intro").append(pair(preview(cards.find((one) => one.id === "stats"), { show_icons: "true" }, "octocat")), el("p", { textContent: t.intro }));
 $("user").placeholder = $("user").ariaLabel = t.user;
 $("lang").ariaLabel = t.language;
 $("lang").append(...Object.entries(NAMES).map(([value, textContent]) => el("option", { value, textContent, selected: value === lang })));
 $("lang").addEventListener("change", (event) => setLang(event.target.value));
-$("form").addEventListener("submit", (event) => { event.preventDefault(); open($("user").value.trim().replace(/^@|^https:\/\/github\.com\/|\/$/g, ""), true); });
+$("form").addEventListener("submit", (event) => { event.preventDefault(); open($("user").value.trim().replace(/^@|^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+).*$/i, "$1"), true); });
 addEventListener("popstate", start);
 start();

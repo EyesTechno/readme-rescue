@@ -60,6 +60,7 @@ test("lists the broken cards of a typed user, with before and after", async ({ p
 
 test("gives the workflow and the README, with only the broken addresses changed", async ({ page }) => {
   await page.goto("/?user=octocat");
+  await page.getByText("See the whole workflow").click();
   const file = page.getByRole("region", { name: "Workflow file" });
   await expect(file).toContainText("profile-cards/stats.svg: stats?show_icons=true&theme=dark");
   await expect(file).toContainText("profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral");
@@ -74,12 +75,14 @@ test("gives the workflow and the README, with only the broken addresses changed"
   await expect(page.getByRole("region", { name: "What changes" }).locator("ins")).toHaveCount(2);
 });
 
-test("copies the README with the keyboard", async ({ page, context, browserName }) => {
+test("copies the README and opens GitHub with one key", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/?user=octocat");
-  await page.getByRole("button", { name: "Copy: New README" }).press("Enter");
-  await expect(status(page)).toHaveText("Copied: New README");
+  const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("link", { name: "Copy and open GitHub" }).press("Enter")]);
+  await expect(page.getByText("Copied: New README")).toBeVisible();
+  await tab.close();
+  await page.bringToFront();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("![Stats](profile-cards/stats.svg)");
 });
 
@@ -102,7 +105,7 @@ test("looks for the pictures when the person comes back from GitHub", async ({ p
   await create.evaluate((one) => one.addEventListener("click", (event) => event.preventDefault()));
   const back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await back();
-  await expect(page.locator(".answer")).toBeEmpty();
+  await expect(page.locator(".answer").nth(1)).toBeEmpty();
   saved = ["stats.svg", "top-langs.svg"];
   await create.click();
   await back();
@@ -116,7 +119,7 @@ test("adds the new cards to the workflow that is already there", async ({ page }
   await expect(changes.first().locator("ins")).toHaveText("After: profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral");
   await expect(changes.first().locator("del")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Edit it on GitHub" }).first()).toHaveAttribute("href", "https://github.com/octocat/octocat/edit/main/.github/workflows/profile-cards.yml");
+  await expect(page.getByRole("link", { name: "Copy and open GitHub" }).first()).toHaveAttribute("href", "https://github.com/octocat/octocat/edit/main/.github/workflows/profile-cards.yml");
 });
 
 test("goes on where the person left it", async ({ page }) => {
@@ -140,6 +143,27 @@ test("knows a profile that is already repaired", async ({ page }) => {
   saved = ["stats.svg"];
   await page.reload();
   await expect(status(page)).toContainText("All good");
+});
+
+test("says it when the browser does not let it copy", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.goto("/?user=octocat");
+  await page.getByRole("button", { name: "Copy: Workflow file" }).click();
+  await expect(page.getByText("did not let the page copy")).toBeVisible();
+});
+
+test("goes to the steps", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  await page.getByRole("link", { name: "Repair them in 3 steps" }).click();
+  await expect(page.getByRole("heading", { name: "Repair it" })).toBeInViewport();
+  await expect(page).toHaveURL(/\?user=octocat$/);
+});
+
+for (const typed of ["fine", " @fine ", "github.com/fine", "https://github.com/fine/fine", "http://www.github.com/fine?tab=repositories"]) test(`understands "${typed}"`, async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("GitHub username").fill(typed);
+  await page.getByLabel("GitHub username").press("Enter");
+  await expect(status(page)).toContainText("fine's profile");
 });
 
 for (const [user, text] of [["fine", "All good: the only known card on fine's profile can be seen."], ["plain", "plain has no cards that this page knows"], ["nobody", "There is no profile README"], ["busy", "GitHub's request limit was reached"], ["not a user", "Type a valid GitHub username."]]) {
