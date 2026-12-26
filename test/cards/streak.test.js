@@ -48,3 +48,9 @@ test("reads the colours by name, as the original", () => {
   assert.match(svg, /\.border-line\{stroke:#000000;stroke-opacity:0\}/);
   assert.equal(draw(card, { dates: "nothing" }), draw(card));
 });
+test("hides the lines, the ring or the dates when they are transparent", () => {
+  const svg = draw(card, { theme: "dark", stroke: "0000", ring: "00000000", dates: "transparent" });
+  assert.match(svg, /\.stroke-line\{stroke:#000000;stroke-opacity:0\}/);
+  assert.match(svg, /\.ring-line\{stroke:#000000;stroke-opacity:0\}/);
+  assert.match(svg, /\.dates\{fill:#000000;fill-opacity:0\}/);
+});

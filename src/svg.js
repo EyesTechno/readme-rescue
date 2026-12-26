@@ -62,14 +62,16 @@ export function palette(options, { themes, roles, clear = false }) {
     for (const [role, { option, theme: name = role, usual: fallback = role, text }] of Object.entries(roles)) {
       if (role === "background") continue;
       const wanted = color(options[option]) || color(theme?.[name]) || color(Array.isArray(fallback) ? fallback[usual === DARK ? 1 : 0] : usual[fallback]);
-      set[role] = role === "border" ? wanted : legible(wanted, below, text ? 4.5 : 3);
+      // Who makes something transparent wants it hidden.
+      set[role] = role === "border" || wanted[3] === 0 ? wanted : legible(wanted, below, text ? 4.5 : 3);
     }
     return set;
   });
 }
 
-const paint = (set, prefix = "") => Object.entries(set).filter(([role]) => role !== "background").map(([role, one]) => `${prefix}.${role}{fill:${hex(one)}}${prefix}.${role}-line{stroke:${hex(one)}${role === "border" && one[3] < 1 ? `;stroke-opacity:${round(one[3])}` : ""}}`).join("");
-const solid = ({ stops: [one] }) => `fill:${hex(one)}${one[3] < 1 ? `;fill-opacity:${round(one[3])}` : ""}`;
+const ink = (name, one) => `${name}:${hex(one)}${one[3] < 1 ? `;${name}-opacity:${round(one[3])}` : ""}`;
+const paint = (set, prefix = "") => Object.entries(set).filter(([role]) => role !== "background").map(([role, one]) => `${prefix}.${role}{${ink("fill", one)}}${prefix}.${role}-line{${ink("stroke", one)}}`).join("");
+const solid = ({ stops: [one] }) => ink("fill", one);
 
 // The whole file. "body" is already SVG: the card escapes its own texts.
 export function frame({ width: wide, height, title, description, sets, body, border = true, radius = 6, card = true }) {
