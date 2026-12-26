@@ -30,7 +30,6 @@ export function wrap(value, size, room, most) {
 export default {
   id: "pin",
   name: "Repository",
-  since: "0.2.0",
   options: ["repo", "theme", "title_color", "text_color", "icon_color", "border_color", "bg_color", "show_owner", "description_lines_count", "hide_border", "border_radius"],
   needs: ({ repo = "" }) => [`repository:${repo}`],
 

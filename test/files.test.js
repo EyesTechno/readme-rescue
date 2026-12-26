@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "../src/load.js";
 import { MARK, escape } from "../src/svg.js";
-import { ACTION, isReleased } from "../src/release.js";
+import { ACTION } from "../src/release.js";
 import { readCardList } from "../src/card-list.js";
 import { assertXml, data, draw } from "./helpers.js";
 
@@ -53,10 +53,7 @@ test("every service replaces with a card that exists", () => {
 test("only one service takes each address", () => {
   for (const address of ["https://github-readme-stats.vercel.app/api?username=a", "https://github-readme-stats.vercel.app/api/top-langs/?username=a", "https://github-readme-stats.vercel.app/api/pin/?username=a&repo=b", "https://github-contributor-stats.vercel.app/api?username=a", "https://github-readme-stats.vercel.app/api/wakatime?username=a", "https://streak-stats.demolab.com?user=a", "https://github-profile-trophy.vercel.app/?username=a", "https://github-readme-activity-graph.vercel.app/graph?username=a"]) assert.equal(services.filter((one) => one.matches(new URL(address))).length, 1, address);
 });
-test("the page waits for the version that can draw a card", () => {
-  assert.deepEqual([{}, { since: "0.2.0" }, { since: "0.10.0" }, { since: "1.0.0" }].map((card) => isReleased(card, "0.2.1")), [true, true, false, false]);
-  assert.match(ACTION, /# v\d+\.\d+\.\d+$/);
-});
+test("new workflows use a commit, with its version", () => assert.match(ACTION, /@[0-9a-f]{40} # v\d+\.\d+\.\d+$/));
 test("the texts of escape stay text", () => assert.equal(escape(`<a b="c">&'`), "&#60;a b=&#34;c&#34;&#62;&#38;&#39;"));
 
 test("the list of cards is read", () => {

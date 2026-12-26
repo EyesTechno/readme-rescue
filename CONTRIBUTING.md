@@ -43,7 +43,6 @@ Three new files: `cards/<id>.js`, `test/cards/<id>.test.js` and `docs/cards/<id>
 export default {
   id: "example",
   name: "Example",
-  since: "0.2.0", // the next version. The page does not offer the card until then
   options: ["theme"], // the ones it uses. The page says which others are lost
   accepts: (name, value) => true, // optional: false for a value it cannot draw, so the page says it
   needs: (options) => ["repositories"], // also "years", "repository:name", "contributed" and "wakatime". "user" is there too
@@ -74,4 +73,4 @@ Copy `src/languages/es.js`, translate it, and add it to `src/words.js`. A test s
 
 1. Merge everything and wait for the tests.
 2. Create the tag on that commit.
-3. Put the commit and the version in `src/release.js`, so new workflows use it. From then on, the page offers the cards with that `since`.
+3. Put the commit and the version in `src/release.js`, so new workflows use it. The published page has the cards of that version, so what is new in `cards/`, `src/` and `themes/` shows there after this step. To see it as published, run `node build.js --released`.
