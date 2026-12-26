@@ -5,7 +5,7 @@ import { check, loadProfile, same, savedWorkflow } from "./profile.js";
 import { own, steps } from "./steps.js";
 import { today } from "../src/days.js";
 import { example } from "../src/example.js";
-import { findCards } from "../src/rewrite.js";
+import { asOwn, canBeOwn, findCards } from "../src/rewrite.js";
 
 let turn = 0;
 
@@ -18,19 +18,28 @@ const pair = (picture) => el("div", { className: "pair" },
   el("figure", {}, el("b", { textContent: t.before }), el("div", { className: "gone", textContent: t.nothing })),
   el("figure", {}, el("b", { textContent: t.after }), picture, el("figcaption", { className: "soft", textContent: t.sample })));
 
-function cardItem(one, owner) {
+function cardItem(one, owner, choose) {
   const host = new URL(one.url).hostname, layout = one.options.layout, notes = [];
+  let picture = one.state === "broken" ? preview(one.card, one.options, one.user) : null, choice = null;
   if (one.state === "broken") {
     if (one.user.toLowerCase() !== owner.toLowerCase()) notes.push(t.other(one.user));
+    if (canBeOwn(one, owner)) choice = tick(t.useOwn(owner), (yes) => {
+      const now = yes ? asOwn(one, owner) : one, next = preview(now.card, now.options, now.user);
+      picture.replaceWith(next);
+      picture = next;
+      choose(one, now);
+    });
     if (one.ignored.length) notes.push(t.ignored(one.ignored.join(", ")));
     if (one.card.layouts && layout && !one.card.layouts.includes(layout)) notes.push(t.layout(layout));
   } else notes.push(t.kept[one.state]);
   return el("li", {},
     el("header", {}, el("h2", { textContent: one.service.name }), el("span", { className: "state " + one.state, textContent: t.states[one.state] })),
     el("p", { className: "soft", textContent: host }),
-    one.state === "broken" ? pair(preview(one.card, one.options, one.user)) : null,
-    ...notes.map((note) => el("p", { textContent: note })));
+    picture && pair(picture),
+    ...notes.map((note) => el("p", { textContent: note })), choice);
 }
+
+const tick = (text, change) => el("label", { className: "tick" }, el("input", { type: "checkbox", onchange: (event) => change(event.target.checked) }), text);
 
 async function rescue(user) {
   const mine = ++turn;
@@ -61,13 +70,17 @@ async function rescue(user) {
     if (mine !== turn) return;
 
     say(!found.length ? (before ? (before.ok ? t.repaired(owner) : t.unfinished(owner)) : t.none(owner)) : broken.length ? t.found(owner, broken.length, found.length) : found.every((one) => one.state === "works") ? t.fine(owner, found.length) : t.found(owner, 0, found.length));
+    // What the person chooses changes the steps.
+    const chosen = new Map(broken.map((one) => [one, one])), make = () => steps(profile, [...chosen.values()], saved);
+    let repair = broken.length ? make() : null;
+    const choose = (one, now) => { chosen.set(one, now); const next = make(); repair.replaceWith(next); repair = next; };
     const order = { broken: 0, unsure: 1, works: 2 };
     $("result").append(...[
       broken.length ? el("p", {}, el("a", { className: "button main", href: "#repair", textContent: t.jump(broken.length), onclick: (event) => { event.preventDefault(); $("repair").scrollIntoView(); $("repair").focus({ preventScroll: true }); } })) : null,
-      found.length ? el("ul", { className: "cards" }, ...[...found].sort((a, b) => order[a.state] - order[b.state]).map((one) => cardItem(one, owner))) : null,
+      found.length ? el("ul", { className: "cards" }, ...[...found].sort((a, b) => order[a.state] - order[b.state]).map((one) => cardItem(one, owner, choose))) : null,
       before?.box,
       others.length ? el("details", {}, el("summary", { textContent: t.others(others.length) }), el("ul", {}, ...others.map((address) => el("li", { textContent: address })))) : null,
-      broken.length ? steps(profile, broken, saved) : null,
+      repair,
     ].filter(Boolean));
     $("status").focus({ preventScroll: true });
   } catch (error) {

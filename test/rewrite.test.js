@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { load } from "../src/load.js";
 import { findImages, hideCode } from "../src/images.js";
-import { findCards, move, ownPictures, rewrite } from "../src/rewrite.js";
+import { asOwn, canBeOwn, findCards, move, ownPictures, rewrite } from "../src/rewrite.js";
 import { readCardList } from "../src/card-list.js";
 import { addCards, readWorkflow, workflow } from "../src/workflow.js";
 
@@ -121,4 +121,16 @@ test("the quick way only goes to addresses that the page knows", async () => {
     const path = { stats: "/api", "top-langs": "/api/top-langs", pin: "/api/pin", "activity-graph": "/graph" }[id] ?? "/";
     assert.equal(services.find((one) => one.matches(new URL(`https://${host}${path}?username=a&user=a&repo=b`)))?.id, id);
   }
+});
+
+test("a card of somebody else can show the numbers of the owner", () => {
+  const text = `![](${S}&theme=dark) <img src="https://streak-copy-streak-stats.vercel.app/?theme=dark&amp;user=octocat&amp;a=b">`, all = find(text, "hubot");
+  assert.deepEqual(all.map((one) => canBeOwn(one, "hubot")), [true, true]);
+  assert.equal(canBeOwn(all[0], "OctoCat"), false);
+  const own = all.map((one) => asOwn(one, "hubot"));
+  assert.deepEqual(rewrite(text, own).list, ["profile-cards/stats.svg: stats?theme=dark", "profile-cards/streak.svg: streak?theme=dark"]);
+  assert.equal(move(text, own).readme, text.replaceAll("octocat", "hubot").replace("github-readme-stats.v", "github-stats-extended.v").replace("streak-copy-streak-stats.vercel.app", "streak-stats.demolab.com"));
+  assert.equal(all[0].options.username, "octocat", "the first one is not changed");
+  const [pin] = find("![](https://github-readme-stats.vercel.app/api/pin/?username=octocat&repo=a)", "hubot");
+  assert.equal(canBeOwn(pin, "hubot"), false);
 });

@@ -52,7 +52,7 @@ test("lists the broken cards of a typed user, with before and after", async ({ p
   await expect(stats.getByRole("img")).toHaveJSProperty("complete", true);
   expect(await stats.getByRole("img").evaluate((one) => one.naturalWidth)).toBeGreaterThan(300);
   const languages = card(page, "GitHub Readme Stats, languages");
-  await expect(languages).toContainText("This card shows the numbers of hubot");
+  await expect(languages).toContainText("This card is about hubot.");
   await expect(languages).toContainText('The layout "spiral" is not available');
   await expect(card(page, "GitHub Readme Streak Stats")).toContainText("It stays as it is.");
   await expect(page.getByText("1 other image is broken too")).toBeVisible();
@@ -158,6 +158,20 @@ test("offers to change only the server", async ({ page }) => {
   const lines = page.getByRole("region", { name: "What changes: New README, only with other addresses" }).locator("ins");
   await expect(lines).toHaveCount(2);
   await expect(lines.first()).toContainText("https://github-stats-extended.vercel.app/api?username=octocat&show_icons=true&theme=dark&rank_icon=github");
+});
+
+test("can use the numbers of the owner in a card of somebody else", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  await page.getByText("See the whole workflow").click();
+  const file = page.getByRole("region", { name: "Workflow file" }), choice = page.getByLabel("Show the numbers of octocat instead");
+  await expect(file).toContainText("username=hubot");
+  await choice.press("Space");
+  await expect(choice).toBeFocused();
+  await page.getByText("See the whole workflow").click();
+  await expect(file).toContainText("profile-cards/top-langs.svg: top-langs?layout=spiral");
+  await choice.uncheck();
+  await page.getByText("See the whole workflow").click();
+  await expect(file).toContainText("username=hubot");
 });
 
 test("goes to the steps", async ({ page }) => {

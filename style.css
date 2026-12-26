@@ -9,6 +9,8 @@ h3, .cards h2 { font-size: 18px; margin: 0; }
 p { margin: 0 0 12px; }
 form { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 8px; }
 input, button, select, .button { font: inherit; min-height: 48px; border: 2px solid var(--ink); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 0 14px; }
+.tick { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 600; cursor: pointer; }
+.tick input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--ink); }
 input { flex: 1 1 220px; }
 ::placeholder { color: var(--soft); opacity: 1; }
 button, .button { font-weight: 600; cursor: pointer; }

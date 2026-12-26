@@ -30,6 +30,14 @@ export function findCards(readme, { services, cards, owner }) {
   });
 }
 
+// The same card with the numbers of the owner. Not for a card about one repository, because the owner has another list of them.
+export const canBeOwn = (one, owner) => one.user.toLowerCase() !== owner.toLowerCase() && !one.card.options.includes("repo");
+export function asOwn(one, owner) {
+  const { username, ...options } = one.options, query = new URLSearchParams(one.query);
+  query.delete("username");
+  return { ...one, user: owner, options, query: query.toString(), renamed: true };
+}
+
 // The pictures from here that a README already shows.
 export const ownPictures = (readme) => [...new Set(Array.from(hideCode(readme).matchAll(new RegExp(`${FOLDER}/([\\w.-]+\\.svg)`, "g")), (match) => match[1]))];
 
@@ -54,14 +62,16 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
   return { readme: result + readme.slice(from), cards, list: [...list] };
 }
 
-// The other way: the same cards from another server. Only the server changes, the options stay. A card that already uses it is left alone.
+// The other way: the same cards from another server. Only the server changes, and the user if it was asked for. A card that already uses it is left alone.
 export function move(readme, found) {
   let result = "", from = 0;
   const cards = found.filter((one) => LIVE[one.service.id] && LIVE[one.service.id] !== new URL(one.url).hostname);
   for (const one of cards) {
     const server = /^https?:\/\/[^/?#]+/i.exec(readme.slice(one.start, one.end))[0];
-    result += readme.slice(from, one.start) + "https://" + LIVE[one.service.id];
-    from = one.start + server.length;
+    let rest = readme.slice(one.start + server.length, one.end);
+    if (one.renamed) rest = rest.replace(new RegExp(`([?&;]${one.service.user}=)[^&]*`), (all, before) => before + one.user);
+    result += readme.slice(from, one.start) + "https://" + LIVE[one.service.id] + rest;
+    from = one.end;
   }
   return { readme: result + readme.slice(from), cards };
 }
