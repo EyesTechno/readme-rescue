@@ -10,7 +10,7 @@ function options(service, card, url, owner) {
   if (user && user.toLowerCase() !== owner.toLowerCase()) kept.set("username", user);
   for (const [name, value] of url.searchParams) {
     if (name === service.user || kept.has(name) || (name === "locale" && value === "en")) continue;
-    if (card.options.includes(name)) { if (value !== "") kept.set(name, value); }
+    if (card.options.includes(name) && (!value || card.accepts?.(name, value) !== false)) { if (value !== "") kept.set(name, value); }
     else if (!service.noEffect?.includes(name)) ignored.push(name);
   }
   return { user, kept, ignored: [...new Set(ignored)] };

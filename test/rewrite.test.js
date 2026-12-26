@@ -62,6 +62,8 @@ test("names in use are left alone, and a README in a folder looks one up", () =>
 test("keeps another user and says what is not used", () => {
   const [one] = find(`![](${S}&theme=dark&rank_icon=github&locale=en&count_private=true)`, "hubot");
   assert.deepEqual([one.user, one.options, one.ignored], ["octocat", { username: "octocat", theme: "dark" }, ["rank_icon"]]);
+  const [other] = find(`![](${S}&rank_icon=percentile)`);
+  assert.deepEqual([other.options, other.ignored], [{ rank_icon: "percentile" }, []]);
   assert.deepEqual(find(`![](${S.toUpperCase().replace("HTTPS://GITHUB-README-STATS.VERCEL.APP/API?USERNAME", "https://github-readme-stats.vercel.app/api?username")})`)[0].options, {});
 });
 test("an address without a user is not touched", () => assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));

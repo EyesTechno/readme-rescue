@@ -31,8 +31,9 @@ The rank uses the [formula of github-readme-stats](../../src/rank.js), so it doe
 | `include_all_commits`, `commits_year` | Count the commits of every year, or of one |
 | `exclude_repo` | Repositories whose stars are not counted, separated by commas |
 | `show_icons`, `hide_rank`, `hide_title`, `hide_border` | `true` or `false` |
+| `rank_icon` | `percentile` to show "Top 25.0%" in the ring and not the letter. It comes from the same formula: it is not a real position among people |
 | `custom_title` | Another title |
 | `number_format` | `long` for 12,345 and not 12.3k |
 | `text_bold`, `line_height`, `card_width`, `border_radius` | How it looks |
 
-Not available: `rank_icon`, `number_precision` and `locale`.
+Not available: `number_precision`, `locale` and `rank_icon=github`, which put GitHub's logo in the ring: the letter stays.
