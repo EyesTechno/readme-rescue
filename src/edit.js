@@ -50,7 +50,8 @@ function holds(readme, first, stop, rest) {
     if (!/!\[|<img\b/i.test(line) || !IMAGES.test(line)) return true;
   }
   if (isHtml(line)) return isHtml(now);
-  return !TAG.test(now) && (rest === undefined ? !CODE.test(now) : !BLOCK.test(now));
+  // A block below ends a paragraph anyway, but a tag alone does not.
+  return rest === undefined ? BLOCK.test(now) || (!TAG.test(now) && !CODE.test(now)) : !isHtml(now);
 }
 
 // The piece to take out so an image goes, with the link that has only that image. Null if it cannot be done without touching something else.

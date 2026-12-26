@@ -25,6 +25,7 @@ for (const [name, before, after] of [
   ["the last line", `a\n![](${X})`, "a\n"],
   ["with many spaces after it", `![](${X})     ![](https://a.b/y)`, "![](https://a.b/y)"],
   ["below a text, with a tag after it", `a\n![](${X})\n<br>\n**b**`, "a\n<br>\n**b**"],
+  ["above a comment", `![](https://a.b/y)\n![](${X})\n<!-- c -->\nb`, "![](https://a.b/y)\n<!-- c -->\nb"],
   ["between tags", `<img src="${X}">\n<img src="https://a.b/y">\n`, `<img src="https://a.b/y">\n`],
   ["next to another", `![](${X}) ![](https://a.b/y)`, " ![](https://a.b/y)"],
 ]) test(`takes an image out: ${name}`, () => assert.equal(without(before), after));
