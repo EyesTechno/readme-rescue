@@ -55,3 +55,7 @@ test("says when there is no code", () => {
   change.repositories = [];
   assert.ok(texts(draw(card, {}, change)).includes("No public code yet"));
 });
+test("shows the bytes if asked", () => {
+  assert.deepEqual(texts(draw(card, { stats_format: "bytes", langs_count: "2" })), ["Most used languages", "JavaScript", "50.7 KB", "Python", "30.2 KB"]);
+  assert.ok(texts(draw(card, { stats_format: "bytes", layout: "compact" })).includes("JavaScript 50.7 KB"));
+});

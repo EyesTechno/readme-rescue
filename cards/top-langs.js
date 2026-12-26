@@ -1,5 +1,5 @@
 import { behind, color, contrast, hex } from "../src/color.js";
-import { fit, frame, heading, list, number, palette, round, text, width, yes } from "../src/svg.js";
+import { bytes, fit, frame, heading, list, number, palette, round, text, width, yes } from "../src/svg.js";
 import * as themes from "../themes/readme-stats.js";
 
 const roles = {
@@ -55,21 +55,24 @@ function chart(top, x, y, outer, inner) {
 function legend(top, { x: left, y: first, room, columns, gap, size }) {
   const each = Math.ceil(top.length / columns), column = room / columns;
   return top.map((one, i) => {
-    const x = left + Math.floor(i / each) * column, y = first + (i % each) * gap, share = `${one.share.toFixed(2)}%`;
-    return `<circle cx="${round(x + 5)}" cy="${round(y - size * 0.36)}" r="5" ${paint(one)}/>` + text("text", x + 15, y, size, `${fit(one.name, size, column - 22 - width(share, size))} ${share}`);
+    const x = left + Math.floor(i / each) * column, y = first + (i % each) * gap;
+    return `<circle cx="${round(x + 5)}" cy="${round(y - size * 0.36)}" r="5" ${paint(one)}/>` + text("text", x + 15, y, size, `${fit(one.name, size, column - 22 - width(one.amount, size))} ${one.amount}`);
   });
 }
 
 export default {
   id: "top-langs",
   name: "Top languages",
-  options: ["theme", "title_color", "text_color", "border_color", "bg_color", "layout", "langs_count", "hide", "exclude_repo", "size_weight", "count_weight", "hide_title", "custom_title", "hide_border", "hide_progress", "border_radius", "card_width"],
+  options: ["theme", "title_color", "text_color", "border_color", "bg_color", "layout", "langs_count", "hide", "exclude_repo", "size_weight", "count_weight", "hide_title", "custom_title", "hide_border", "hide_progress", "stats_format", "border_radius", "card_width"],
   layouts: ["normal", "compact", "donut", "donut-vertical", "pie"],
   needs: () => ["repositories"],
 
   render({ repositories }, options) {
     const sets = palette(options, { themes, roles }), under = sets.flatMap((set) => behind(set.background.stops));
-    const top = languages(repositories, options).map((one) => ({ ...one, faint: under.some((back) => contrast(own(one), back) < 1.3) })), title = options.custom_title || "Most used languages", titled = !yes(options.hide_title);
+    const top = languages(repositories, options).map((one) => ({
+      ...one, faint: under.some((back) => contrast(own(one), back) < 1.3), amount: options.stats_format === "bytes" ? bytes(one.size) : `${one.share.toFixed(2)}%`,
+    }));
+    const title = options.custom_title || "Most used languages", titled = !yes(options.hide_title);
     const { layout } = options, bars = !yes(options.hide_progress), ring = layout === "donut" && bars, body = [];
     const wide = Math.round(number(options.card_width, 300, 280, 1200)) + (ring ? 50 : 0), start = titled ? 55 : 25, room = wide - 50;
     if (titled) body.push(heading(title, 25, 35, room));
@@ -102,7 +105,7 @@ export default {
       top.forEach((one, i) => {
         const y = start + 10 + i * 40;
         body.push(
-          text("text", 25, y, 14, fit(one.name, 14, room - 60)), text("text", wide - 25, y, 13, `${one.share.toFixed(2)}%`, { anchor: "end" }),
+          text("text", 25, y, 14, fit(one.name, 14, room - 10 - width(one.amount, 13))), text("text", wide - 25, y, 13, one.amount, { anchor: "end" }),
           `<rect class="text" opacity=".15" x="25" y="${y + 8}" width="${room}" height="8" rx="4"/><rect x="25" y="${y + 8}" width="${round(Math.max(8, room * one.share / 100))}" height="8" rx="4" ${paint(one)}/>`,
         );
       });
@@ -111,7 +114,7 @@ export default {
     return frame({
       width: wide, height, title, sets, body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 50),
-      description: top.map((one) => `${one.name}: ${one.share.toFixed(2)}%`).join(". ") || "No public code yet",
+      description: top.map((one) => `${one.name}: ${one.amount}`).join(". ") || "No public code yet",
     });
   },
 };

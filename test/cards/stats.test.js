@@ -44,3 +44,10 @@ test("shows the percentage of the rank if asked, and the letter with the logo it
   assert.equal(texts(draw(card, { rank_icon: "github" })).at(-1), "A");
   assert.deepEqual(["default", "percentile", "github"].map((value) => card.accepts("rank_icon", value)), [true, true, false]);
 });
+test("gives the short numbers the digits asked for", () => {
+  const change = data();
+  change.user.issues = 12399;
+  const issues = (number_precision) => texts(draw(card, { number_precision }, change))[8];
+  assert.deepEqual(["0", "1", "2", "7", "x"].map(issues), ["12k", "12.3k", "12.39k", "12.39k", "12.3k"]);
+  assert.equal(texts(draw(card, { number_precision: "2" }, change))[2], "128");
+});

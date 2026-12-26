@@ -23,7 +23,7 @@ const ICONS = {
 export default {
   id: "stats",
   name: "Stats",
-  options: ["theme", "title_color", "text_color", "icon_color", "border_color", "ring_color", "bg_color", "hide_border", "hide_title", "custom_title", "hide_rank", "rank_icon", "hide", "show", "show_icons", "include_all_commits", "commits_year", "exclude_repo", "border_radius", "card_width", "line_height", "number_format", "text_bold"],
+  options: ["theme", "title_color", "text_color", "icon_color", "border_color", "ring_color", "bg_color", "hide_border", "hide_title", "custom_title", "hide_rank", "rank_icon", "hide", "show", "show_icons", "include_all_commits", "commits_year", "exclude_repo", "border_radius", "card_width", "line_height", "number_format", "number_precision", "text_bold"],
   // "github" was its logo in the ring, and that is not ours to draw.
   accepts: (name, value) => name !== "rank_icon" || ["default", "percentile"].includes(value),
   needs: (options) => (yes(options.include_all_commits) || options.commits_year ? ["repositories", "years"] : ["repositories"]),
@@ -51,7 +51,8 @@ export default {
     const wide = Math.round(number(options.card_width, ring ? 450 : 320, ring ? 340 : 280, 1200)), height = Math.round(Math.max(top + rows.length * line + 4, ring ? (titled ? 150 : 120) : 0));
     const title = options.custom_title || `${possessive(owner(user))} GitHub stats`, right = ring ? wide - 150 : wide - 25;
     const inTop = options.rank_icon === "percentile", { level, top: percent } = rank({ commits, pullRequests: user.pullRequests, issues: user.issues, reviews: user.reviews, stars, followers: user.followers }, all);
-    const shown = (value) => (typeof value === "string" ? value : options.number_format === "long" ? full(value) : short(value));
+    const digits = /^[0-9]+$/.test(options.number_precision ?? "") ? Math.min(2, Number(options.number_precision)) : undefined;
+    const shown = (value) => (typeof value === "string" ? value : options.number_format === "long" ? full(value) : short(value, digits));
 
     const body = rows.map(([id, label, value, icon = id], i) => {
       const y = top + i * line, left = icons ? 50 : 25;
