@@ -1,12 +1,13 @@
 // Reads the README of a profile, and asks GitHub which of its images people can see now.
 import { t, lang } from "./i18n.js";
+import { FOLDER } from "../src/rewrite.js";
 
 // Answers are kept for 5 minutes in this tab, to save requests from GitHub's limit.
-async function api(path, accept) {
+async function api(path, accept, fresh = false) {
   const key = `readme-rescue:${accept}:${path}`;
   try {
     const hit = JSON.parse(sessionStorage.getItem(key));
-    if (hit && Date.now() - hit.at < 300000) return hit.body;
+    if (!fresh && hit && Date.now() - hit.at < 300000) return hit.body;
   } catch { /* blocked storage */ }
   // Without "no-store", the browser can give the answer of one format to the other: the address is the same.
   const answer = await fetch("https://api.github.com/" + path, { headers: { Accept: accept }, cache: "no-store" }).catch(() => { throw new Error(t.offline); });
@@ -38,6 +39,17 @@ export async function loadProfile(user) {
     if (original && proxy?.startsWith("https://camo.githubusercontent.com/")) images.set(same(image.localName === "source" ? original.split(/\s/)[0] : original), proxy);
   }
   return { readme, path: file.path, owner, repository, branch, images };
+}
+
+// The names of the pictures that the action has already saved.
+export async function pictures({ owner, repository, branch }) {
+  try {
+    const files = JSON.parse(await api(`repos/${owner}/${repository}/contents/${FOLDER}?ref=${encodeURIComponent(branch)}`, "application/vnd.github+json", true));
+    return new Set(files.map((file) => file.name));
+  } catch (error) {
+    if (error.missing) return new Set();
+    throw error;
+  }
 }
 
 const tries = (address) => new Promise((done) => {

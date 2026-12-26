@@ -14,12 +14,16 @@ const PROFILES = {
 };
 const WORKS = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
 
+let saved; // the pictures that the action has saved
+
 test.beforeEach(async ({ page }) => {
+  saved = null;
   await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
   await page.route("https://api.github.com/**", (route) => {
-    const user = new URL(route.request().url()).pathname.split("/")[2], profile = PROFILES[user];
+    const path = new URL(route.request().url()).pathname, user = path.split("/")[2], profile = PROFILES[user];
     if (user === "busy") return route.fulfill({ status: 403, json: {}, headers: { "access-control-allow-origin": "*" } });
     if (!profile) return route.fulfill({ status: 404, json: {} });
+    if (path.endsWith("/contents/profile-cards")) return saved ? route.fulfill({ json: saved.map((name) => ({ name })) }) : route.fulfill({ status: 404, json: {} });
     if (route.request().headers().accept.includes("html")) return route.fulfill({ contentType: "text/html", body: profile.images.map(image).join("") });
     return route.fulfill({ json: { path: "README.md", html_url: `https://github.com/${user}/${user}/blob/main/README.md`, content: Buffer.from(profile.readme).toString("base64").replace(/.{60}/g, "$&\n") } });
   });
@@ -73,6 +77,32 @@ test("copies the README with the keyboard", async ({ page, context, browserName 
   await page.getByRole("button", { name: "Copy: New README" }).press("Enter");
   await expect(status(page)).toHaveText("Copied: New README");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("![Stats](profile-cards/stats.svg)");
+});
+
+test("says when the pictures are ready", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  const look = page.getByRole("button", { name: "Are they ready?" });
+  await look.click();
+  await expect(page.getByText("Not yet.")).toBeVisible();
+  saved = ["stats.svg"];
+  await look.click();
+  await expect(page.getByText("Some are still missing: top-langs.svg.")).toBeVisible();
+  saved.push("top-langs.svg");
+  await look.click();
+  await expect(page.getByText("The pictures are ready.")).toBeVisible();
+});
+
+test("looks for the pictures when the person comes back from GitHub", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  const create = page.getByRole("link", { name: "Create it on GitHub" });
+  await create.evaluate((one) => one.addEventListener("click", (event) => event.preventDefault()));
+  const back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await back();
+  await expect(page.locator(".answer")).toBeEmpty();
+  saved = ["stats.svg", "top-langs.svg"];
+  await create.click();
+  await back();
+  await expect(page.getByText("The pictures are ready.")).toBeVisible();
 });
 
 for (const [user, text] of [["fine", "All good: the only known card on fine's profile can be seen."], ["plain", "plain has no cards that this page knows"], ["nobody", "There is no profile README"], ["busy", "GitHub's request limit was reached"], ["not a user", "Type a valid GitHub username."]]) {
