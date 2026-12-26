@@ -14,6 +14,7 @@
   },
   "scripts": {
     "build": "node build.js",
+    "share": "node e2e/share.js",
     "start": "node e2e/server.js",
     "test": "node --test \"test/**/*.test.js\"",
     "test:page": "playwright test"
