@@ -18,13 +18,13 @@ It says how much code there is, not how much of it you wrote or how well you kno
 | --- | --- |
 | `theme` | One of the names in [readme-stats.js](../../themes/readme-stats.js). Without it, the card follows the light or dark mode |
 | `title_color`, `text_color`, `border_color`, `bg_color` | Colours, without `#` |
-| `layout` | `normal` or `compact`. The others are drawn as `normal` |
-| `langs_count` | How many, up to 20. By default 5, or 6 in compact |
+| `layout` | `normal`, `compact`, `donut`, `donut-vertical` or `pie` |
+| `langs_count` | How many, up to 20. By default 5, or 6 in `compact`, `donut-vertical` and `pie` |
 | `hide` | Languages to leave out, separated by commas |
 | `exclude_repo` | Repositories to leave out, separated by commas |
 | `size_weight`, `count_weight` | How much the bytes and the number of repositories count. By default 1 and 0 |
-| `hide_progress` | `true` to leave out the bars |
+| `hide_progress` | `true` to leave out the bars, or the ring of `donut` |
 | `hide_title`, `hide_border` | `true` or `false` |
-| `custom_title`, `card_width`, `border_radius` | How it looks |
+| `custom_title`, `card_width`, `border_radius` | How it looks. `donut` is 50 wider than `card_width`, as in the original |
 
-Not available: `stats_format`, `locale` and the layouts `donut`, `donut-vertical` and `pie`.
+Not available: `stats_format` and `locale`.

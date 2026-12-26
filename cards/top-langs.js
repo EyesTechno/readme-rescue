@@ -21,30 +21,65 @@ export function languages(repositories, options) {
       found.set(name, one);
     }
   }
-  const compact = options.layout === "compact";
+  const usual = ["compact", "donut-vertical", "pie"].includes(options.layout) ? 6 : 5;
   const weigh = (one) => one.size ** number(options.size_weight, 1, 0, 10) * one.count ** number(options.count_weight, 0, 0, 10);
   const top = [...found.values()].map((one) => ({ ...one, weight: weigh(one) })).filter((one) => one.weight > 0)
-    .sort((a, b) => b.weight - a.weight || (a.name < b.name ? -1 : 1)).slice(0, number(options.langs_count, compact ? 6 : 5, 1, 20));
+    .sort((a, b) => b.weight - a.weight || (a.name < b.name ? -1 : 1)).slice(0, number(options.langs_count, usual, 1, 20));
   const total = top.reduce((sum, one) => sum + one.weight, 0);
   return top.map((one) => ({ ...one, share: one.weight / total * 100 }));
+}
+
+// A part of a ring, or of a circle if "inner" is 0. "from" and "to" go from 0 to 1, clockwise from the top.
+export function slice(x, y, outer, inner, from, to) {
+  const at = (radius, turn) => `${round(x + radius * Math.sin(2 * Math.PI * turn))} ${round(y - radius * Math.cos(2 * Math.PI * turn))}`;
+  // An arc cannot end where it starts, so each one is drawn in two halves.
+  const arc = (radius, start, end, side) => `A${radius} ${radius} 0 0 ${side} ${at(radius, (start + end) / 2)}A${radius} ${radius} 0 0 ${side} ${at(radius, end)}`;
+  const whole = to - from > 0.9999;
+  if (!inner) return whole ? `M${at(outer, from)}${arc(outer, from, to, 1)}z` : `M${x} ${y}L${at(outer, from)}${arc(outer, from, to, 1)}z`;
+  return `M${at(outer, from)}${arc(outer, from, to, 1)}${whole ? "zM" : "L"}${at(inner, to)}${arc(inner, to, from, 0)}z`;
+}
+function chart(top, x, y, outer, inner) {
+  let from = 0;
+  return top.map((one) => {
+    const start = from;
+    from += one.share / 100;
+    return `<path d="${slice(x, y, outer, inner, start, from)}" fill="${paint(one)}"/>`;
+  }).join("");
+}
+// The names, each with its dot. They go down the first column and then the next.
+function legend(top, { x: left, y: first, room, columns, gap, size }) {
+  const each = Math.ceil(top.length / columns), column = room / columns;
+  return top.map((one, i) => {
+    const x = left + Math.floor(i / each) * column, y = first + (i % each) * gap, share = `${one.share.toFixed(2)}%`;
+    return `<circle cx="${round(x + 5)}" cy="${round(y - size * 0.36)}" r="5" fill="${paint(one)}"/>` + text("text", x + 15, y, size, `${fit(one.name, size, column - 22 - width(share, size))} ${share}`);
+  });
 }
 
 export default {
   id: "top-langs",
   name: "Top languages",
   options: ["theme", "title_color", "text_color", "border_color", "bg_color", "layout", "langs_count", "hide", "exclude_repo", "size_weight", "count_weight", "hide_title", "custom_title", "hide_border", "hide_progress", "border_radius", "card_width"],
-  layouts: ["normal", "compact"],
+  layouts: ["normal", "compact", "donut", "donut-vertical", "pie"],
   needs: () => ["repositories"],
 
   render({ repositories }, options) {
     const top = languages(repositories, options), title = options.custom_title || "Most used languages", titled = !yes(options.hide_title);
-    const wide = Math.round(number(options.card_width, 300, 280, 1200)), start = titled ? 55 : 25, room = wide - 50, bars = !yes(options.hide_progress), body = [];
+    const { layout } = options, bars = !yes(options.hide_progress), ring = layout === "donut" && bars, body = [];
+    const wide = Math.round(number(options.card_width, 300, 280, 1200)) + (ring ? 50 : 0), start = titled ? 55 : 25, room = wide - 50;
     if (titled) body.push(heading(title, 25, 35, room));
     let height;
     if (!top.length) {
       body.push(text("text", 25, start + 12, 13, "No public code yet"));
       height = start + 35;
-    } else if (options.layout === "compact" || !bars) {
+    } else if (layout === "pie" || layout === "donut-vertical") {
+      const first = start + 205;
+      body.push(chart(top, wide / 2, start + 85, 85, layout === "pie" ? 0 : 55), ...legend(top, { x: 25, y: first, room, columns: 2, gap: 25, size: 11 }));
+      height = first + Math.ceil(top.length / 2) * 25 - 5;
+    } else if (ring) {
+      const tall = Math.max(140, top.length * 28), first = start + (tall - top.length * 28) / 2 + 18;
+      body.push(chart(top, wide - 95, start + tall / 2, 68, 48), ...legend(top, { x: 25, y: first, room: wide - 205, columns: 1, gap: 28, size: 12 }));
+      height = start + tall + 20;
+    } else if (layout === "compact" || !bars) {
       if (bars) {
         let x = 25;
         body.push(`<clipPath id="bar"><rect x="25" y="${start}" width="${room}" height="8" rx="4"/></clipPath><g clip-path="url(#bar)">${top.map((one) => {
@@ -53,12 +88,9 @@ export default {
           return `<rect x="${round(from)}" y="${start}" width="${round(x - from)}" height="8" fill="${paint(one)}"/>`;
         }).join("")}</g>`);
       }
-      const half = Math.ceil(top.length / 2), first = start + (bars ? 30 : 8), column = room / 2;
-      top.forEach((one, i) => {
-        const x = 25 + (i < half ? 0 : column), y = first + (i % half) * 25, share = `${one.share.toFixed(2)}%`;
-        body.push(`<circle cx="${round(x + 5)}" cy="${y - 4}" r="5" fill="${paint(one)}"/>`, text("text", x + 15, y, 11, `${fit(one.name, 11, column - 22 - width(share, 11))} ${share}`));
-      });
-      height = first + half * 25 - 5;
+      const first = start + (bars ? 30 : 8);
+      body.push(...legend(top, { x: 25, y: first, room, columns: 2, gap: 25, size: 11 }));
+      height = first + Math.ceil(top.length / 2) * 25 - 5;
     } else {
       top.forEach((one, i) => {
         const y = start + 10 + i * 40;

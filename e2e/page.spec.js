@@ -4,11 +4,11 @@ import { AxeBuilder } from "@axe-core/playwright";
 
 // GitHub is faked, so the tests never touch the network or its request limit.
 const S = "https://github-readme-stats.vercel.app/api", STREAK = "https://streak-stats.demolab.com/?user=octocat";
-const README = `# Hi 👋\r\n\r\n![Stats](${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github)\r\n<img src="${S}/top-langs/?username=hubot&amp;layout=donut">\r\n![Streak](${STREAK})\r\n![Badge](https://example.com/badge.svg)\r\n<!-- ![](${S}?username=octocat) -->\r\n`;
+const README = `# Hi 👋\r\n\r\n![Stats](${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github)\r\n<img src="${S}/top-langs/?username=hubot&amp;layout=spiral">\r\n![Streak](${STREAK})\r\n![Badge](https://example.com/badge.svg)\r\n<!-- ![](${S}?username=octocat) -->\r\n`;
 const camo = (address) => "https://camo.githubusercontent.com/" + Buffer.from(address).toString("hex");
 const image = (address) => `<img src="${camo(address)}" data-canonical-src="${address.replaceAll("&", "&amp;")}">`;
 const PROFILES = {
-  octocat: { readme: README, images: [`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, `${S}/top-langs/?username=hubot&layout=donut`, STREAK, "https://example.com/badge.svg"] },
+  octocat: { readme: README, images: [`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, `${S}/top-langs/?username=hubot&layout=spiral`, STREAK, "https://example.com/badge.svg"] },
   fine: { readme: `![](${STREAK})`, images: [STREAK] },
   plain: { readme: "Hi", images: [] },
 };
@@ -45,7 +45,7 @@ test("lists the broken cards of a typed user, with before and after", async ({ p
   expect(await stats.getByRole("img").evaluate((one) => one.naturalWidth)).toBeGreaterThan(300);
   const languages = card(page, "GitHub Readme Stats, languages");
   await expect(languages).toContainText("This card shows the numbers of hubot");
-  await expect(languages).toContainText('The layout "donut" is not available');
+  await expect(languages).toContainText('The layout "spiral" is not available');
   await expect(card(page, "GitHub Readme Streak Stats")).toContainText("It stays as it is.");
   await expect(page.getByText("1 other image is broken too")).toBeVisible();
 });
@@ -54,14 +54,14 @@ test("gives the workflow and the README, with only the broken addresses changed"
   await page.goto("/?user=octocat");
   const file = page.getByRole("region", { name: "Workflow file" });
   await expect(file).toContainText("profile-cards/stats.svg: stats?show_icons=true&theme=dark");
-  await expect(file).toContainText("profile-cards/top-langs.svg: top-langs?username=hubot&layout=donut");
+  await expect(file).toContainText("profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral");
   await expect(file).not.toContainText("streak");
   const link = new URL(await page.getByRole("link", { name: "Create it on GitHub" }).getAttribute("href"));
   expect(link.pathname).toBe("/octocat/octocat/new/main");
   expect(link.searchParams.get("value")).toBe(await file.textContent());
   expect(link.searchParams.get("filename")).toBe(".github/workflows/profile-cards.yml");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
-  const expected = README.replace(`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, "profile-cards/stats.svg").replace(`${S}/top-langs/?username=hubot&amp;layout=donut`, "profile-cards/top-langs.svg");
+  const expected = README.replace(`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, "profile-cards/stats.svg").replace(`${S}/top-langs/?username=hubot&amp;layout=spiral`, "profile-cards/top-langs.svg");
   expect(await readFile(await download.path(), "utf8")).toBe(expected);
   await expect(page.getByRole("region", { name: "What changes" }).locator("ins")).toHaveCount(2);
 });
