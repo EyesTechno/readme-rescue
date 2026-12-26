@@ -9,6 +9,8 @@ Without a theme, they follow your light or dark mode:
 ![Contribution streak](streak.svg)
 ![Trophies](trophies.svg)
 ![Contribution graph](activity-graph.svg)
+![Repository](pin.svg)
+![Top contributed repositories](contributed.svg)
 
 With the themes `tokyonight` and `dracula`:
 
