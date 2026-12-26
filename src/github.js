@@ -1,4 +1,6 @@
 // Reads the public numbers of an account with the token that GitHub Actions gives to every workflow.
+import { wakatime } from "./wakatime.js";
+
 const API = "https://api.github.com/graphql";
 const sleep = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 
@@ -59,7 +61,7 @@ const plain = (html) => html.replace(/<[^>]*>/g, "").replace(/&(?:#(\d+)|#x([\da
 
 // Everything the cards can ask for. Each part is read once, and only if a card needs it.
 // A part can have a detail, like "repository:name".
-export function account(graphql, login) {
+export function account(graphql, login, web) {
   const parts = {
     async user() {
       const { user } = await graphql(USER, { login }).catch((error) => {
@@ -92,6 +94,7 @@ export function account(graphql, login) {
       if (one.isPrivate) throw new Error(`"${login}/${name}" is private, so it has no card.`);
       return { name: one.name, owner: one.owner.login, description: plain(one.descriptionHTML), archived: one.isArchived, template: one.isTemplate, stars: one.stargazerCount, forks: one.forkCount, language: one.primaryLanguage };
     },
+    wakatime: () => wakatime(login, web),
     // The repositories with commits of the user, in the last year or in all of them.
     async contributed(when) {
       const found = new Map();
@@ -128,9 +131,9 @@ export function account(graphql, login) {
     const [name, detail] = need.split(/:(.*)/s);
     return (answers[need] ??= parts[name](detail));
   };
-  // The account goes first, so a user that does not exist gets a clear error. A repository can also be of an organization, so it goes alone.
+  // The account goes first, so a user that does not exist gets a clear error. A repository can also be of an organization, and WakaTime has its own users, so they go alone.
   return async (needs) => {
-    const all = needs.length && needs.every((need) => need.startsWith("repository:")) ? {} : { user: await read("user") };
+    const all = needs.length && needs.every((need) => /^(repository:|wakatime$)/.test(need)) ? {} : { user: await read("user") };
     for (const need of needs) all[need.split(":")[0]] = await read(need);
     return all;
   };

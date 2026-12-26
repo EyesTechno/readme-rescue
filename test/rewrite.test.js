@@ -118,7 +118,7 @@ test("the quick way changes only the server", () => {
 test("the quick way only goes to addresses that the page knows", async () => {
   const { LIVE } = await import("../src/live.js");
   for (const [id, host] of Object.entries(LIVE)) {
-    const path = { stats: "/api", "top-langs": "/api/top-langs", pin: "/api/pin", "activity-graph": "/graph" }[id] ?? "/";
+    const path = { stats: "/api", "top-langs": "/api/top-langs", pin: "/api/pin", wakatime: "/api/wakatime", "activity-graph": "/graph" }[id] ?? "/";
     assert.equal(services.find((one) => one.matches(new URL(`https://${host}${path}?username=a&user=a&repo=b`)))?.id, id);
   }
 });
@@ -133,4 +133,6 @@ test("a card of somebody else can show the numbers of the owner", () => {
   assert.equal(all[0].options.username, "octocat", "the first one is not changed");
   const [pin] = find("![](https://github-readme-stats.vercel.app/api/pin/?username=octocat&repo=a)", "hubot");
   assert.equal(canBeOwn(pin, "hubot"), false);
+  const [waka] = find("![](https://github-readme-stats.vercel.app/api/wakatime?username=octocat)", "hubot");
+  assert.equal(canBeOwn(waka, "hubot"), false, "it is a name on WakaTime");
 });

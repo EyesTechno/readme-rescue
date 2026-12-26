@@ -19,6 +19,7 @@ export function example(login, last) {
     ],
     repository: { name: "", owner: login, description: "The description of the repository", archived: false, template: false, stars: 96, forks: 14, language: { name: "JavaScript", color: "#f1e05a" } },
     contributed: [["octo-org", "website", 2140, 18], ["octo-org", "toolbox", 865, 47], [login, "one", 96, 320], [login, "two", 27, 150], ["hubot", "scripts", 12, 6]].map(([owner, name, stars, commits]) => ({ owner, name, stars, commits })),
+    wakatime: { range: "last_7_days", since: "last week", visible: true, languages: [["TypeScript", 45900], ["Python", 21600], ["CSS", 9300], ["Bash", 4500], ["Markdown", 2700], ["JSON", 900]].map(([name, seconds]) => ({ name, seconds })) },
     years: [{ year: Number(last.slice(0, 4)), commits: 640, days }],
   };
 }
