@@ -1,0 +1,17 @@
+<!-- Drawn by readme-rescue: https://github.com/EyesTechno/readme-rescue -->
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="130" viewBox="0 0 400 130" role="img" aria-labelledby="title description">
+<title id="title">readme-rescue</title>
+<desc id="description">Finds the broken cards in a GitHub profile README and gives you the same README with working ones. Language: JavaScript. Stars: 0. Forks: 0</desc>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.back{fill:#ffffff}.border{fill:#d0d7de}.border-line{stroke:#d0d7de}.title{fill:#0a5bc4}.title-line{stroke:#0a5bc4}.text{fill:#25303c}.text-line{stroke:#25303c}.icon{fill:#b3541e}.icon-line{stroke:#b3541e}@media(prefers-color-scheme:dark){.back{fill:#0f1620}.border{fill:#323e4c}.border-line{stroke:#323e4c}.title{fill:#79b8ff}.title-line{stroke:#79b8ff}.text{fill:#dce5ee}.text-line{stroke:#dce5ee}.icon{fill:#ffab6b}.icon-line{stroke:#ffab6b}}</style>
+<rect class="back border-line" x=".5" y=".5" width="399" height="129" rx="6"/>
+<g class="icon-line" fill="none" stroke-width="1.5" transform="translate(25 21) scale(1)"><path d="M3 12.5V3.5Q3 2 4.5 2H13v12H4.5Q3 14 3 12.5T4.5 11H13M6 5h4"/></g>
+<text class="title" x="49" y="35" font-size="18" font-weight="600">readme-rescue</text>
+<text class="text" x="25" y="62" font-size="13">Finds the broken cards in a GitHub profile README and</text>
+<text class="text" x="25" y="80" font-size="13">gives you the same README with working ones</text>
+<circle cx="31" cy="106" r="6" fill="#f1e05a"/>
+<text class="text" x="43" y="110" font-size="12">JavaScript</text>
+<g class="icon-line" fill="none" stroke-width="1.5" transform="translate(128.04 98) scale(0.9375)"><path d="M8 1.6l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.5l-4 2.2.9-4.4L1.6 6.2l4.5-.5z"/></g>
+<text class="text" x="148.04" y="110" font-size="12">0</text>
+<g class="icon-line" fill="none" stroke-width="1.5" transform="translate(174.52 98) scale(0.9375)"><circle cx="4" cy="3.5" r="2"/><circle cx="12" cy="3.5" r="2"/><circle cx="8" cy="12.5" r="2"/><path d="M4 5.5Q4 8 8 8t4-2.5M8 8v2.5"/></g>
+<text class="text" x="194.52" y="110" font-size="12">0</text>
+</svg>

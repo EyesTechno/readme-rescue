@@ -1,23 +1,23 @@
 <!-- Drawn by readme-rescue: https://github.com/EyesTechno/readme-rescue -->
 <svg xmlns="http://www.w3.org/2000/svg" width="440" height="220" viewBox="0 0 440 220" role="img" aria-labelledby="title description">
 <title id="title">EyesTechno&#39;s trophies</title>
-<desc id="description">Commits: rank S, 1,456. Pull requests: rank S, 323. Experience: rank A, 1.1k days. Followers: rank C, 2. Issues: rank C, 1. Repositories: rank C, 6. Stars: rank ?, 0. Reviews: rank ?, 0</desc>
+<desc id="description">Commits: rank S, 1,469. Pull requests: rank S, 331. Experience: rank A, 1.1k days. Followers: rank C, 2. Issues: rank C, 1. Repositories: rank C, 6. Stars: rank ?, 0. Reviews: rank ?, 0</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.back{fill:#ffffff}.border{fill:#d0d7de}.border-line{stroke:#d0d7de}.title{fill:#0a5bc4}.title-line{stroke:#0a5bc4}.text{fill:#57636f}.text-line{stroke:#57636f}.bar{fill:#0a7f6f}.bar-line{stroke:#0a7f6f}.s{fill:#a87400}.s-line{stroke:#a87400}.a{fill:#5f6f86}.a-line{stroke:#5f6f86}.b{fill:#9c5a2b}.b-line{stroke:#9c5a2b}.c{fill:#6b6f76}.c-line{stroke:#6b6f76}.secret{fill:#8a2be2}.secret-line{stroke:#8a2be2}@media(prefers-color-scheme:dark){.back{fill:#0f1620}.border{fill:#323e4c}.border-line{stroke:#323e4c}.title{fill:#79b8ff}.title-line{stroke:#79b8ff}.text{fill:#9aa8b6}.text-line{stroke:#9aa8b6}.bar{fill:#4fd1bd}.bar-line{stroke:#4fd1bd}.s{fill:#ffd24a}.s-line{stroke:#ffd24a}.a{fill:#c3cfde}.a-line{stroke:#c3cfde}.b{fill:#e0a070}.b-line{stroke:#e0a070}.c{fill:#8f98a3}.c-line{stroke:#8f98a3}.secret{fill:#d59bff}.secret-line{stroke:#d59bff}}</style>
 <g transform="translate(0 0)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Commits</text>
 <g class="s-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
 <text class="s" x="55" y="49" font-size="16" font-weight="600" text-anchor="middle">S</text>
-<text class="text" x="55" y="87" font-size="12" text-anchor="middle">1,456</text>
-<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="36.48" height="4" rx="2"/>
+<text class="text" x="55" y="87" font-size="12" text-anchor="middle">1,469</text>
+<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="37.52" height="4" rx="2"/>
 </g>
 <g transform="translate(110 0)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Pull requests</text>
 <g class="s-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
 <text class="s" x="55" y="49" font-size="16" font-weight="600" text-anchor="middle">S</text>
-<text class="text" x="55" y="87" font-size="12" text-anchor="middle">323</text>
-<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="32.8" height="4" rx="2"/>
+<text class="text" x="55" y="87" font-size="12" text-anchor="middle">331</text>
+<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="34.93" height="4" rx="2"/>
 </g>
 <g transform="translate(220 0)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
