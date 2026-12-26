@@ -18,6 +18,7 @@ export function example(login, last) {
       repository("three", 5, [language("TypeScript", "#3178c6", 23000)]),
     ],
     repository: { name: "", owner: login, description: "The description of the repository", archived: false, template: false, stars: 96, forks: 14, language: { name: "JavaScript", color: "#f1e05a" } },
+    contributed: [["octo-org", "website", 2140, 18], ["octo-org", "toolbox", 865, 47], [login, "one", 96, 320], [login, "two", 27, 150], ["hubot", "scripts", 12, 6]].map(([owner, name, stars, commits]) => ({ owner, name, stars, commits })),
     years: [{ year: Number(last.slice(0, 4)), commits: 640, days }],
   };
 }

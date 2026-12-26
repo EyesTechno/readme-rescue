@@ -48,6 +48,9 @@ const REPOSITORY = `query($login: String!, $name: String!) { repository(owner: $
 const YEAR = `query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) { contributionsCollection(from: $from, to: $to) {
   totalCommitContributions contributionCalendar { weeks { contributionDays { date contributionCount } } }
 } } }`;
+const CONTRIBUTED = `query($login: String!, $from: DateTime, $to: DateTime) { user(login: $login) { contributionsCollection(from: $from, to: $to) {
+  startedAt endedAt totalRepositoriesWithContributedCommits commitContributionsByRepository(maxRepositories: 100) { contributions { totalCount } repository { name owner { login } isPrivate stargazerCount } }
+} } }`;
 
 const days = (collection) => collection.contributionCalendar.weeks.flatMap((week) => week.contributionDays).map((day) => ({ date: day.date, count: day.contributionCount }));
 
@@ -88,6 +91,28 @@ export function account(graphql, login) {
       // The token can read a private repository if the workflow is in it, and the picture may be public.
       if (one.isPrivate) throw new Error(`"${login}/${name}" is private, so it has no card.`);
       return { name: one.name, owner: one.owner.login, description: plain(one.descriptionHTML), archived: one.isArchived, template: one.isTemplate, stars: one.stargazerCount, forks: one.forkCount, language: one.primaryLanguage };
+    },
+    // The repositories with commits of the user, in the last year or in all of them.
+    async contributed(when) {
+      const found = new Map();
+      // GitHub gives 100 repositories at most. If there are more, each half of the time is asked for on its own.
+      const look = async (from, to, halves = 2) => {
+        const { startedAt, endedAt, totalRepositoriesWithContributedCommits: total, commitContributionsByRepository: list } = (await graphql(CONTRIBUTED, { login, from, to })).user.contributionsCollection;
+        if (total > list.length && halves) {
+          const middle = Math.floor((Date.parse(startedAt) + Date.parse(endedAt)) / 2 / 86400000) * 86400000, date = (time) => new Date(time).toISOString();
+          await look(startedAt, date(middle - 1000), halves - 1);
+          return look(date(middle), endedAt, halves - 1);
+        }
+        for (const { contributions, repository: { name, owner, isPrivate, stargazerCount } } of list) {
+          if (isPrivate) continue;
+          const key = `${owner.login}/${name}`, one = found.get(key) ?? { name, owner: owner.login, stars: stargazerCount, commits: 0 };
+          one.commits += contributions.totalCount;
+          found.set(key, one);
+        }
+      };
+      if (when !== "all") await look();
+      else for (const year of (await read("user")).years) await look(`${year}-01-01T00:00:00Z`, `${year}-12-31T23:59:59Z`);
+      return [...found.values()];
     },
     async years() {
       const all = [];

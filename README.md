@@ -25,6 +25,7 @@ If another card breaks later, check the profile again: the page reads the workfl
 | [trophies](docs/cards/trophies.md) | [GitHub Profile Trophy](docs/services/trophies.md) | A rank for each number |
 | [activity-graph](docs/cards/activity-graph.md) | [GitHub Readme Activity Graph](docs/services/activity-graph.md) | Contributions of the last days |
 | [pin](docs/cards/pin.md) | [GitHub Readme Stats, repository](docs/services/pin.md) | Stars and forks of one repository |
+| [contributed](docs/cards/contributed.md) | [GitHub Repository Contribution Stats](docs/services/contributed.md) | Commits in each repository, and its stars |
 
 They keep most options of the original, and its themes. Without a theme, they follow the light or dark mode of the visitor. The design is new, so they do not look exactly the same. See them all in the [demo](demo/README.md).
 

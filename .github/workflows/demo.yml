@@ -30,3 +30,4 @@ jobs:
             demo/stats-tokyonight.svg: stats?theme=tokyonight&show_icons=true&include_all_commits=true
             demo/streak-dracula.svg: streak?theme=dracula&hide_border=true
             demo/pin.svg: pin?repo=readme-rescue
+            demo/contributed.svg: contributed?combine_all_yearly_contributions=true&limit=5

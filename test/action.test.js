@@ -10,7 +10,7 @@ const answer = (body, status = 200, headers = {}) => new Response(JSON.stringify
 const id = (text) => createHash("sha1").update(`blob ${Buffer.byteLength(text)}\0${text}`).digest("hex");
 
 // A GitHub with one repository. "files" is what it holds.
-function github({ files = {}, users = ["octocat"], stale = 0, refuse } = {}) {
+function github({ files = {}, users = ["octocat"], stale = 0, refuse, busy } = {}) {
   const commits = [], asked = [];
   const calendar = { weeks: [{ contributionDays: data().user.days.map(({ date, count }) => ({ date, contributionCount: count })) }] }, n = (totalCount) => ({ totalCount });
   const fetch = async (url, { body, headers }) => {
@@ -26,6 +26,12 @@ function github({ files = {}, users = ["octocat"], stale = 0, refuse } = {}) {
       return answer({ data: { createCommitOnBranch: { commit: { url: "https://github.com/c/1" } } } });
     }
     if (query.includes("ref(qualifiedName")) return answer({ data: { repository: { ref: { target: { oid: "abc" } }, ...Object.fromEntries(Object.entries(variables).filter(([key]) => /^p\d/.test(key)).map(([key, value]) => { const text = files[value.split(":")[1]]; return ["f" + key.slice(1), text === undefined ? null : { oid: id(text), text }]; })) } } });
+    if (query.includes("commitContributionsByRepository")) {
+      const from = variables.from ?? "2025-12-26T00:00:00Z", to = variables.to ?? "2026-12-26T00:00:00Z", long = Date.parse(to) - Date.parse(from) > 200 * 86400000;
+      const one = (name, totalCount, isPrivate = false) => ({ contributions: { totalCount }, repository: { name, owner: { login: "acme" }, isPrivate, stargazerCount: 9 } });
+      const list = busy && long ? Array.from({ length: 100 }, (_, i) => one(`r${i}`, 1)) : [one("tool", 3), one("secret", 50, true)];
+      return answer({ data: { user: { contributionsCollection: { startedAt: from, endedAt: to, totalRepositoriesWithContributedCommits: busy && long ? 150 : 2, commitContributionsByRepository: list } } } });
+    }
     if (query.includes("repository(owner: $login")) {
       if (variables.name === "gone") return answer({ data: { repository: null }, errors: [{ type: "NOT_FOUND", message: "Could not resolve" }] });
       return answer({ data: { repository: { name: variables.name, owner: { login: variables.login }, descriptionHTML: '<div><g-emoji class="g-emoji">⚡</g-emoji> Fish &amp; chips &lt;3 &#39;<img class="emoji" alt=":octocat:" src="https://a.b"></div>', isPrivate: variables.name === "secret", isArchived: false, isTemplate: false, stargazerCount: 1234, forkCount: 5, primaryLanguage: null } } });
@@ -85,6 +91,18 @@ test("a repository that is missing, private or not said has no card", async () =
   const { code, log } = await go(github(), "a.svg: pin?repo=gone\nb.svg: pin?repo=secret\nc.svg: pin");
   assert.equal(code, 1);
   for (const text of [/a\.svg: There is no public repository called "octocat\/gone"/, /b\.svg: "octocat\/secret" is private/, /c\.svg: Say which repository/]) assert.match(log, text);
+});
+test("adds up the commits in each repository, without the private ones", async () => {
+  const hub = github();
+  await go(hub, "a.svg: contributed\nb.svg: contributed?combine_all_yearly_contributions=true");
+  assert.deepEqual(texts(hub.files["a.svg"]).slice(1), ["acme/tool", "3 commits", "9"]);
+  assert.ok(texts(hub.files["b.svg"]).includes("6 commits"), "3 in each year");
+});
+test("asks again by halves when a year has too many repositories", async () => {
+  const hub = github({ busy: true });
+  await go(hub, "a.svg: contributed");
+  assert.equal(hub.asked.filter((query) => query.includes("commitContributionsByRepository")).length, 3);
+  assert.ok(texts(hub.files["a.svg"]).includes("6 commits"), "3 in each half, and nothing of the first answer");
 });
 test("retries when someone pushed in the meantime", async () => {
   const hub = github({ stale: 1 });
