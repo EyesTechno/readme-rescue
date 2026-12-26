@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { load } from "../src/load.js";
+import { findImages, hideCode } from "../src/images.js";
+import { findCards, rewrite } from "../src/rewrite.js";
+import { readCardList } from "../src/card-list.js";
+import { workflow } from "../src/workflow.js";
+
+const cards = await load("cards"), services = await load("services"), S = "https://github-readme-stats.vercel.app/api?username=octocat";
+const urls = (text) => findImages(text).map((one) => one.url);
+const find = (text, owner = "octocat") => findCards(text, { services, cards, owner });
+const change = (text, options) => { const all = find(text); return rewrite(text, all, options); };
+
+test("finds the images of Markdown and HTML", () => {
+  assert.deepEqual(urls("![a](https://a.b/1)"), ["https://a.b/1"]);
+  assert.deepEqual(urls("[![a [b]](https://a.b/1 \"title\")](https://c.d)"), ["https://a.b/1"]);
+  assert.deepEqual(urls("![](https://a.b/1)|![](https://a.b/2)|"), ["https://a.b/1", "https://a.b/2"]);
+  assert.deepEqual(urls("![](<https://a.b/1>) ![](https://a.b/(2)) ![](\n  https://a.b/3)"), ["https://a.b/1", "https://a.b/(2)", "https://a.b/3"]);
+  assert.deepEqual(urls("![](https://a.b/?x=1\\&y=2)"), ["https://a.b/?x=1&y=2"]);
+  assert.deepEqual(urls(`<img\n  alt="a > b's" src = 'https://a.b/?x=1&amp;y=2' width=3><img src=https://a.b/2 />`), ["https://a.b/?x=1&y=2", "https://a.b/2"]);
+  assert.deepEqual(urls(`<source media="x" srcset="https://a.b/1?h=a,b 1x, https://a.b/2 2x">`), ["https://a.b/1?h=a,b", "https://a.b/2"]);
+  assert.deepEqual(urls("![one][pic]\n\n[pic]: https://a.b/1"), ["https://a.b/1"]);
+});
+test("does not take links, comments or code", () => {
+  for (const text of ["[a](https://a.b/1)", "https://a.b/1", "\\![a](https://a.b/1)", "<a href='https://a.b/1'>", "<!-- ![](https://a.b/1) -->", "<!-- ![](https://a.b/1)", "```\n![](https://a.b/1)\n```", "~~~md\n```\n![](https://a.b/1)\n~~~", "- ```\n  ![](https://a.b/1)\n  ```", "`![](https://a.b/1)`", "`` ` ![](https://a.b/1) ``", "[one][pic] ![two][pic]\n\n[pic]: https://a.b/1"]) assert.deepEqual(urls(text), [], text);
+});
+test("a lonely backtick does not hide what comes later", () => {
+  assert.deepEqual(urls("a ` b\n\n![](https://a.b/1) ` c"), ["https://a.b/1"]);
+  assert.deepEqual(urls("<p>`</p>\n<img src='https://a.b/1'>\n<p>`</p>"), ["https://a.b/1"]);
+});
+test("hiding code keeps the length and the lines", () => {
+  const text = "a\r\n```\r\ncode ñ 😀\r\n```\r\n<!-- x\n-->`y`";
+  assert.equal(hideCode(text).length, text.length);
+  assert.equal(hideCode(text).replace(/[^\r\n]/g, ""), text.replace(/[^\r\n]/g, ""));
+});
+test("large and strange texts do not take long", () => {
+  const start = performance.now();
+  for (const text of ["[".repeat(50000), "![](".repeat(20000), "`".repeat(50000), "` a ".repeat(20000), "<img ".repeat(20000), "<!--".repeat(20000), "](https://a.b/".repeat(8000)]) findImages(text);
+  assert.ok(performance.now() - start < 4000, `${performance.now() - start} ms`);
+});
+
+test("only the addresses change, byte for byte", () => {
+  const text = `\ufeff# Hi 👋\r\n\r\n[![Stats](${S}&show_icons=true&theme=dark)](https://github.com/octocat)  \r\n<img height="180" src="${S.replace("api?", "api/top-langs/?")}&amp;layout=compact" >\n![mine](https://example.com/cat.png)\n<!-- ![](${S}) -->\n\tend`;
+  const result = change(text);
+  assert.equal(result.readme, text.replace(`${S}&show_icons=true&theme=dark`, "profile-cards/stats.svg").replace(`${S.replace("api?", "api/top-langs/?")}&amp;layout=compact`, "profile-cards/top-langs.svg"));
+  assert.deepEqual(result.list, ["profile-cards/stats.svg: stats?show_icons=true&theme=dark", "profile-cards/top-langs.svg: top-langs?layout=compact"]);
+});
+test("a README without known cards is not changed", () => assert.equal(change("![](https://example.com/a.svg)").readme, "![](https://example.com/a.svg)"));
+test("the same card twice is one file, and another one gets a number", () => {
+  const { readme, list } = change(`![](${S}) ![](${S}) ![](${S}&theme=dark)`);
+  assert.equal(readme, "![](profile-cards/stats.svg) ![](profile-cards/stats.svg) ![](profile-cards/stats-2.svg)");
+  assert.equal(list.length, 2);
+});
+test("only the cards it gets are replaced", () => {
+  const text = `![](${S}) ![](${S}&theme=dark)`, [, second] = find(text);
+  assert.equal(rewrite(text, [second]).readme, `![](${S}) ![](profile-cards/stats.svg)`);
+});
+test("names in use are left alone, and a README in a folder looks one up", () => {
+  assert.equal(change(`![](${S})`, { path: ".github/README.md", taken: ["profile-cards/stats.svg"] }).readme, "![](../profile-cards/stats-2.svg)");
+});
+test("keeps another user and says what is not used", () => {
+  const [one] = find(`![](${S}&theme=dark&rank_icon=github&locale=en&count_private=true)`, "hubot");
+  assert.deepEqual([one.user, one.options, one.ignored], ["octocat", { username: "octocat", theme: "dark" }, ["rank_icon"]]);
+  assert.deepEqual(find(`![](${S.toUpperCase().replace("HTTPS://GITHUB-README-STATS.VERCEL.APP/API?USERNAME", "https://github-readme-stats.vercel.app/api?username")})`)[0].options, {});
+});
+test("an address without a user is not touched", () => assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));
+
+test("the workflow gives the action the same cards, whatever the options say", () => {
+  const nasty = encodeURIComponent('a"\n  run: ${{ github.token }} # x');
+  const { list } = change(`![](${S}&custom_title=${nasty})`), file = workflow(list, "octocat");
+  assert.doesNotMatch(file, /\$\{\{/);
+  const [one] = readCardList(file.split("cards: |\n")[1], cards);
+  assert.equal(one.options.custom_title, 'a"\n  run: ${{ github.token }} # x');
+  assert.match(file, /^permissions: \{\}$/m);
+  assert.match(file, /uses: EyesTechno\/readme-rescue@[0-9a-f]{40} # v\d+\.\d+\.\d+\n/);
+  assert.match(file, /cron: "([1-9]|[1-5]\d) 5 \* \* \*"/);
+});
+test("the workflow in the README is the one the page writes", async () => {
+  const readme = (await readFile(new URL("../README.md", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
+  assert.ok(readme.includes("```yaml\n" + workflow(["profile-cards/stats.svg: stats?theme=dark&show_icons=true", "profile-cards/streak.svg: streak"], "octocat") + "```"));
+});

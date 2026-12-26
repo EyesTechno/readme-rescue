@@ -1,0 +1,31 @@
+name: Demo
+
+on:
+  schedule:
+    - cron: "20 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: demo
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The action of this same commit. In your repository, use the one in the README.
+      - uses: ./
+        with:
+          cards: |
+            demo/stats.svg: stats?show_icons=true
+            demo/top-langs.svg: top-langs?layout=compact
+            demo/streak.svg: streak
+            demo/trophies.svg: trophies?column=4
+            demo/activity-graph.svg: activity-graph?area=true
+            demo/stats-tokyonight.svg: stats?theme=tokyonight&show_icons=true&include_all_commits=true
+            demo/streak-dracula.svg: streak?theme=dracula&hide_border=true

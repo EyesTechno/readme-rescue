@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import card, { streaks } from "../../cards/streak.js";
+import { data, draw, texts } from "../helpers.js";
+
+const days = (counts, first = "2026-12-01") => counts.map((count, i) => ({ date: new Date(Date.parse(first) + i * 86400000).toISOString().slice(0, 10), count }));
+const lengths = (counts, options) => { const { current, longest, total } = streaks(days(counts), options); return [current.length, longest.length, total]; };
+
+test("counts the days in a row", () => {
+  assert.deepEqual(lengths([1, 2, 1, 0, 1, 1]), [2, 3, 6]);
+  assert.deepEqual(lengths([0, 0]), [0, 0, 0]);
+  assert.deepEqual(lengths([]), [0, 0, 0]);
+});
+test("today without contributions does not break the streak, yesterday does", () => {
+  assert.deepEqual(lengths([1, 1, 0]), [2, 2, 2]);
+  assert.deepEqual(lengths([1, 1, 0, 0]), [0, 2, 2]);
+});
+test("the dates are those of the streak", () => {
+  const { current, first } = streaks(days([0, 1, 0, 1, 1, 0]));
+  assert.deepEqual([current.start, current.end, first], ["2026-12-04", "2026-12-05", "2026-12-02"]);
+});
+test("an excluded day does not break it", () => assert.deepEqual(lengths([1, 0, 0, 1], { excluded: ["wed", "thu"] }).slice(0, 2), [4, 4]));
+test("counts weeks from Sunday", () => {
+  // 2026-12-01 is a Tuesday: weeks of Nov 29, Dec 6 and Dec 13.
+  assert.deepEqual(lengths([1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0], { weekly: true }).slice(0, 2), [2, 2]);
+});
+test("draws the parts asked for, with the dates as asked", () => {
+  const change = data();
+  change.years = [{ year: 2026, days: days([1, 1, 0], "2026-12-24") }];
+  assert.deepEqual(texts(draw(card, {}, change)), ["2", "Total contributions", "Dec 24 - Present", "2", "Current day streak", "Dec 24 - Dec 25", "2", "Longest day streak", "Dec 24 - Dec 25"]);
+  assert.deepEqual(texts(draw(card, { hide_total_contributions: "true", hide_longest_streak: "true", date_format: "j/n" }, change)), ["2", "Current day streak", "24/12 - 25/12"]);
+});
+test("does not count the days to come", () => {
+  const change = data();
+  change.years = [{ year: 2026, days: days([1, 1, 0, 0, 0, 0], "2026-12-25") }];
+  assert.equal(texts(draw(card, {}, change))[3], "2");
+});
+test("starts in the year asked for", () => {
+  const change = data();
+  change.years = [{ year: 2025, days: days([5], "2025-05-01") }, { year: 2026, days: days([1], "2026-12-26") }];
+  assert.equal(texts(draw(card, { starting_year: "2026" }, change))[0], "1");
+});

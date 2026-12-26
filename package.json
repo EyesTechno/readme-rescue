@@ -1,0 +1,25 @@
+{
+  "name": "readme-rescue",
+  "version": "0.1.0",
+  "description": "Brings back the broken cards on a GitHub profile README",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EyesTechno/readme-rescue.git"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.js",
+    "start": "node e2e/server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:page": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
+}

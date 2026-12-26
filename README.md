@@ -1,9 +1,86 @@
 # readme-rescue
 
-**Work in progress. There is nothing to use here yet.**
+Finds the broken cards in a GitHub profile README and gives you the same README with working ones.
 
-The aim: find the broken cards in a GitHub profile README and replace them with working ones, drawn by a GitHub Action in your own repository.
+**Try it:** https://eyestechno.github.io/readme-rescue/
 
-The first step is to find out if the token that GitHub Actions gives to every workflow can read the numbers the cards need, without a personal token. That is what the `Token test` workflow does.
+![Stats of EyesTechno, drawn by the action](demo/stats.svg)
+
+Several services that draw cards for profiles have stopped, and their images are now empty. Type a username and the page shows which ones visitors cannot see. Then it gives you two things to copy:
+
+1. A workflow for your profile repository. Once a day, it draws the cards as SVG files there.
+2. Your README, with the addresses of the broken cards changed. Everything else stays the same, byte for byte.
+
+The pictures are yours, so there is no other server that can go away. There is no login and no personal token.
+
+## Cards
+
+| Card | Replaces | What it counts |
+| --- | --- | --- |
+| [stats](docs/cards/stats.md) | [GitHub Readme Stats](docs/services/stats.md) | Stars, commits, pull requests, issues |
+| [top-langs](docs/cards/top-langs.md) | [GitHub Readme Stats, languages](docs/services/top-langs.md) | Bytes of public code |
+| [streak](docs/cards/streak.md) | [GitHub Readme Streak Stats](docs/services/streak.md) | Days in a row with contributions |
+| [trophies](docs/cards/trophies.md) | [GitHub Profile Trophy](docs/services/trophies.md) | A rank for each number |
+| [activity-graph](docs/cards/activity-graph.md) | [GitHub Readme Activity Graph](docs/services/activity-graph.md) | Contributions of the last days |
+
+They keep most options of the original, and its themes. Without a theme, they follow the light or dark mode of the visitor. The design is new, so they do not look exactly the same. See them all in the [demo](demo/README.md).
+
+## The workflow
+
+The page writes it for you. By hand, it is this one, in `.github/workflows/profile-cards.yml`:
+
+```yaml
+name: Profile cards
+
+on:
+  schedule:
+    - cron: "59 5 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/profile-cards.yml
+
+permissions: {}
+
+concurrency: profile-cards
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: EyesTechno/readme-rescue@0000000000000000000000000000000000000000 # v0.1.0
+        with:
+          cards: |
+            profile-cards/stats.svg: stats?theme=dark&show_icons=true
+            profile-cards/streak.svg: streak
+```
+
+Each line is a file and its card, with the options after `?`. If you write another `username` there, it draws that account.
+
+- It needs `contents: write` to save the pictures, and nothing else.
+- It only writes the files in that list, in one commit, and only if they changed. If one of them exists and was not drawn by it, it stops.
+- Its commits do not start other workflows.
+- If GitHub fails, the last pictures stay, and the run says what happened.
+
+## What it does not do
+
+- It does not change cards that work, images it does not know, or links.
+- A card that loads but shows an error counts as working, because the page cannot read it.
+- It does not count private repositories. No personal token means no private numbers, except the contributions you chose to show on your profile.
+- The cards are in English.
+- GitHub stops scheduled workflows in repositories without activity for 60 days. If it happens, turn it on again in the Actions tab.
+
+## Other ways
+
+- To keep the original design, use the new address of each project, if it has one: [github-stats-extended](https://github.com/stats-organization/github-stats-extended) and the [activity graph](https://github.com/Ashutosh00710/github-readme-activity-graph). It is quicker, but it is still someone else's server.
+- [github-readme-stats-action](https://github.com/stats-organization/github-readme-stats-action) draws the original stats, languages and pins in your repository.
+
+## Contributing
+
+Each card and each service is one file. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add one.
+
+The colours of the themes, the rank and what each trophy needs come from the original projects, under the MIT License: see [THIRD-PARTY.md](THIRD-PARTY.md). Not affiliated with them or with GitHub.
 
 Released under the MIT License.

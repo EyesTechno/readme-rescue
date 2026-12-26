@@ -1,0 +1,70 @@
+# Contributing
+
+Thanks for helping. You need Node.js 22 or later. Run `npm install` once, then `npm test`.
+
+To see the page, run `npm start` and open http://localhost:8124. To test it in a browser, run `npx playwright install` and `npm run test:page`.
+
+## Where things are
+
+| Folder | What it holds |
+| --- | --- |
+| `cards/` | One file per card. It gets the numbers and returns an SVG |
+| `services/` | One file per kind of address to replace |
+| `themes/` | The colours of the original projects |
+| `src/` | What they share, and the action |
+| `page/` | The page |
+| `demo/` | Cards drawn by the action. Do not edit them |
+
+There is no list of cards or services to update, so changes do not collide.
+
+## Replace another address
+
+Three new files: `services/<id>.js`, `test/services/<id>.test.js` and `docs/services/<id>.md`.
+
+```js
+export default {
+  id: "streak",
+  name: "GitHub Readme Streak Stats",
+  card: "streak", // the card that replaces it
+  user: "user", // the option with the username
+  matches: (url) => /streak-stats/.test(url.hostname) && url.pathname === "/",
+  noEffect: ["disable_animations"], // options that can go without telling anyone
+};
+```
+
+`matches` gets a [URL](https://developer.mozilla.org/en-US/docs/Web/API/URL). Only one service can match each address.
+
+## Add a card
+
+Three new files: `cards/<id>.js`, `test/cards/<id>.test.js` and `docs/cards/<id>.md`.
+
+```js
+export default {
+  id: "example",
+  name: "Example",
+  options: ["theme"], // the ones it uses. The page says which others are lost
+  needs: (options) => ["repositories"], // also "years". "user" is always there
+  render: (data, options, { now }) => "<svg>…</svg>",
+};
+```
+
+`src/github.js` shows what is in `data`. `src/svg.js` has the frame, the colours and the texts.
+
+- The same numbers always give the same file. Do not use the current time or random values, only `now`.
+- Texts go through `text` or `escape`. The name and the options can have anything.
+- Colours go through `palette`, which keeps the texts readable.
+- The docs say what is counted and what is not.
+- Do not copy the art or the code of another project unless its license allows it, and add it to `THIRD-PARTY.md`.
+- The token of GitHub Actions must be enough. Try a new field in a workflow, because it cannot read all that a personal one can.
+
+## Before you open a pull request
+
+- `npm test` passes. It also fails if a card or a service has no tests or docs.
+- The page works at 360 px wide, in light and in dark mode.
+- One change per pull request.
+
+## Release a version
+
+1. Merge everything and wait for the tests.
+2. Create the tag on that commit.
+3. Put the commit and the version in `src/release.js`, so new workflows use it.

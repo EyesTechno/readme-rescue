@@ -1,0 +1,30 @@
+# top-langs
+
+The languages of the account's public code.
+
+![Most used languages](../../demo/top-langs.svg)
+
+## What it counts
+
+The bytes of each language in the public repositories the account owns, as GitHub measures them. Forks are left out. Of each repository, only its 10 biggest languages count.
+
+The percentages are of the languages shown, so they always add up to 100%. The original card read the first 100 repositories; this one reads them all.
+
+It says how much code there is, not how much of it you wrote or how well you know it.
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `theme` | One of the names in [readme-stats.js](../../themes/readme-stats.js). Without it, the card follows the light or dark mode |
+| `title_color`, `text_color`, `border_color`, `bg_color` | Colours, without `#` |
+| `layout` | `normal` or `compact`. The others are drawn as `normal` |
+| `langs_count` | How many, up to 20. By default 5, or 6 in compact |
+| `hide` | Languages to leave out, separated by commas |
+| `exclude_repo` | Repositories to leave out, separated by commas |
+| `size_weight`, `count_weight` | How much the bytes and the number of repositories count. By default 1 and 0 |
+| `hide_progress` | `true` to leave out the bars |
+| `hide_title`, `hide_border` | `true` or `false` |
+| `custom_title`, `card_width`, `border_radius` | How it looks |
+
+Not available: `stats_format`, `locale` and the layouts `donut`, `donut-vertical` and `pie`.

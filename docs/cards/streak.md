@@ -1,0 +1,27 @@
+# streak
+
+Total contributions, the current streak and the longest one.
+
+![Contribution streak](../../demo/streak.svg)
+
+## What it counts
+
+The contributions of GitHub's calendar, in every year of the account. If the profile shows private contributions, they are in the calendar and count.
+
+The current streak is still alive if today has no contributions yet. Days end at midnight UTC, unless `timezone` says another place.
+
+## Options
+
+| Option | What it does |
+| --- | --- |
+| `theme` | One of the names in [streak.js](../../themes/streak.js). Without it, the card follows the light or dark mode |
+| `background`, `border`, `stroke`, `ring`, `fire`, `currStreakNum`, `sideNums`, `currStreakLabel`, `sideLabels`, `dates` | Colours in hexadecimal, without `#`. Names like `red` are not read. `background` can be a gradient |
+| `mode` | `weekly` to count weeks, from Sunday to Saturday |
+| `exclude_days` | Days that do not break the streak, like `Sat,Sun` |
+| `date_format` | Like `M j[, Y]`. What is in brackets is left out in the current year |
+| `timezone` | Like `Europe/Madrid` |
+| `starting_year` | Do not count the years before |
+| `hide_total_contributions`, `hide_current_streak`, `hide_longest_streak`, `hide_border` | `true` or `false` |
+| `short_numbers`, `card_width`, `border_radius` | How it looks |
+
+Not available: `card_height` and `locale`.

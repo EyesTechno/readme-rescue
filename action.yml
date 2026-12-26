@@ -1,0 +1,21 @@
+name: readme-rescue
+description: Draws the cards of a GitHub profile README in your own repository
+author: EyesTechno
+
+branding:
+  icon: life-buoy
+  color: orange
+
+inputs:
+  cards:
+    description: 'The cards, one per line, like "profile-cards/stats.svg: stats?theme=dark"'
+    required: true
+  username:
+    description: Whose numbers to draw. By default, the owner of the repository
+  token:
+    description: The token of the workflow. A personal one is not needed
+    default: ${{ github.token }}
+
+runs:
+  using: node24
+  main: main.js

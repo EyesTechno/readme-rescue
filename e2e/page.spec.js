@@ -1,0 +1,121 @@
+import { readFile } from "node:fs/promises";
+import { test, expect } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
+
+// GitHub is faked, so the tests never touch the network or its request limit.
+const S = "https://github-readme-stats.vercel.app/api", STREAK = "https://streak-stats.demolab.com/?user=octocat";
+const README = `# Hi 👋\r\n\r\n![Stats](${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github)\r\n<img src="${S}/top-langs/?username=hubot&amp;layout=donut">\r\n![Streak](${STREAK})\r\n![Badge](https://example.com/badge.svg)\r\n<!-- ![](${S}?username=octocat) -->\r\n`;
+const camo = (address) => "https://camo.githubusercontent.com/" + Buffer.from(address).toString("hex");
+const image = (address) => `<img src="${camo(address)}" data-canonical-src="${address.replaceAll("&", "&amp;")}">`;
+const PROFILES = {
+  octocat: { readme: README, images: [`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, `${S}/top-langs/?username=hubot&layout=donut`, STREAK, "https://example.com/badge.svg"] },
+  fine: { readme: `![](${STREAK})`, images: [STREAK] },
+  plain: { readme: "Hi", images: [] },
+};
+const WORKS = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
+  await page.route("https://api.github.com/**", (route) => {
+    const user = new URL(route.request().url()).pathname.split("/")[2], profile = PROFILES[user];
+    if (user === "busy") return route.fulfill({ status: 403, json: {}, headers: { "access-control-allow-origin": "*" } });
+    if (!profile) return route.fulfill({ status: 404, json: {} });
+    if (route.request().headers().accept.includes("html")) return route.fulfill({ contentType: "text/html", body: profile.images.map(image).join("") });
+    return route.fulfill({ json: { path: "README.md", html_url: `https://github.com/${user}/${user}/blob/main/README.md`, content: Buffer.from(profile.readme).toString("base64").replace(/.{60}/g, "$&\n") } });
+  });
+  await page.route("https://camo.githubusercontent.com/**", (route) => {
+    const address = Buffer.from(new URL(route.request().url()).pathname.slice(1), "hex").toString();
+    return address === STREAK ? route.fulfill({ contentType: "image/svg+xml", body: WORKS }) : route.fulfill({ status: 502, contentType: "text/plain", body: "Error" });
+  });
+});
+
+const status = (page) => page.locator("#status");
+const card = (page, name) => page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+
+test("lists the broken cards of a typed user, with before and after", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("GitHub username").fill("@octocat");
+  await page.getByRole("button", { name: "Check the profile" }).click();
+  await expect(status(page)).toHaveText("2 of 3 known cards on octocat's profile are broken.");
+  await expect(page).toHaveURL(/\?user=octocat$/);
+  const stats = card(page, "GitHub Readme Stats");
+  await expect(stats).toContainText("Broken");
+  await expect(stats).toContainText("Not used by the new card: rank_icon.");
+  await expect(stats.getByRole("img")).toHaveJSProperty("complete", true);
+  expect(await stats.getByRole("img").evaluate((one) => one.naturalWidth)).toBeGreaterThan(300);
+  const languages = card(page, "GitHub Readme Stats, languages");
+  await expect(languages).toContainText("This card shows the numbers of hubot");
+  await expect(languages).toContainText('The layout "donut" is not available');
+  await expect(card(page, "GitHub Readme Streak Stats")).toContainText("It stays as it is.");
+  await expect(page.getByText("1 other image is broken too")).toBeVisible();
+});
+
+test("gives the workflow and the README, with only the broken addresses changed", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  const file = page.getByRole("region", { name: "Workflow file" });
+  await expect(file).toContainText("profile-cards/stats.svg: stats?show_icons=true&theme=dark");
+  await expect(file).toContainText("profile-cards/top-langs.svg: top-langs?username=hubot&layout=donut");
+  await expect(file).not.toContainText("streak");
+  const link = new URL(await page.getByRole("link", { name: "Create it on GitHub" }).getAttribute("href"));
+  expect(link.pathname).toBe("/octocat/octocat/new/main");
+  expect(link.searchParams.get("value")).toBe(await file.textContent());
+  expect(link.searchParams.get("filename")).toBe(".github/workflows/profile-cards.yml");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download" }).click()]);
+  const expected = README.replace(`${S}?username=octocat&show_icons=true&theme=dark&rank_icon=github`, "profile-cards/stats.svg").replace(`${S}/top-langs/?username=hubot&amp;layout=donut`, "profile-cards/top-langs.svg");
+  expect(await readFile(await download.path(), "utf8")).toBe(expected);
+  await expect(page.getByRole("region", { name: "What changes" }).locator("ins")).toHaveCount(2);
+});
+
+test("copies the README with the keyboard", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/?user=octocat");
+  await page.getByRole("button", { name: "Copy: New README" }).press("Enter");
+  await expect(status(page)).toHaveText("Copied: New README");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("![Stats](profile-cards/stats.svg)");
+});
+
+for (const [user, text] of [["fine", "All good: the only known card on fine's profile can be seen."], ["plain", "plain has no cards that this page knows"], ["nobody", "There is no profile README"], ["busy", "GitHub's request limit was reached"], ["not a user", "Type a valid GitHub username."]]) {
+  test(`says what happens with "${user}"`, async ({ page }) => {
+    await page.goto("/?user=" + user);
+    await expect(status(page)).toContainText(text);
+    await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
+  });
+}
+
+test("goes back to the start", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("GitHub username").fill("fine");
+  await page.getByLabel("GitHub username").press("Enter");
+  await expect(status(page)).toContainText("All good");
+  await page.goBack();
+  await expect(status(page)).toBeEmpty();
+  await expect(page.locator("#intro")).toBeVisible();
+});
+
+test("changes to Spanish and remembers it", async ({ page }) => {
+  await page.goto("/?user=octocat");
+  await page.getByLabel("Language").selectOption("es");
+  await expect(status(page)).toHaveText("2 de 3 tarjetas conocidas del perfil de octocat están rotas.");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Revisar el perfil" })).toBeVisible();
+});
+
+test("only asks GitHub", async ({ page }) => {
+  const hosts = new Set();
+  page.on("request", (request) => { if (request.url().startsWith("http")) hosts.add(new URL(request.url()).hostname); });
+  await page.goto("/?user=octocat");
+  await expect(status(page)).toContainText("broken");
+  expect([...hosts].sort()).toEqual(["api.github.com", "camo.githubusercontent.com", "localhost"]);
+});
+
+for (const path of ["/", "/?user=octocat"]) test(`is accessible and fits the screen: ${path}`, async ({ page }) => {
+  await page.goto(path);
+  if (path !== "/") {
+    await expect(status(page)).toContainText("broken");
+    for (const more of await page.locator("summary").all()) await more.click();
+  }
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((one) => `${one.id}: ${one.nodes.map((node) => node.html).join()}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
