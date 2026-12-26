@@ -12,7 +12,9 @@ export const sameUser = (one, other) => one.toLowerCase() === other.toLowerCase(
 function readOptions(service, card, url, owner) {
   const kept = new URLSearchParams();
   const ignored = new Set();
-  const user = url.searchParams.get(service.user)?.trim();
+  const written = url.searchParams.get(service.user)?.trim();
+  // Some people write "@octocat", and a name on GitHub never has "@".
+  const user = service.site ? written : written?.replace(/^@/, "");
   if (user && !sameUser(user, owner)) kept.set("username", user);
 
   const isUnderstood = (name, value) =>
@@ -26,7 +28,7 @@ function readOptions(service, card, url, owner) {
       ignored.add(name);
     }
   }
-  return { user, kept, ignored: [...ignored] };
+  return { user, renamed: user !== written, kept, ignored: [...ignored] };
 }
 
 // The images of a README that come from a known service. "card" is undefined if there is nothing to replace it with.
@@ -37,9 +39,10 @@ export function findCards(readme, { services, cards, owner }) {
     const service = services.find((one) => one.matches(url));
     if (!service) return [];
     const card = cards.find((one) => one.id === service.card);
-    const { user, kept, ignored } = readOptions(service, card, url, owner);
+    const { user, renamed, kept, ignored } = readOptions(service, card, url, owner);
     if (!user) return [];
-    return [{ ...image, service, card, user, ignored, query: kept.toString(), options: Object.fromEntries(kept) }];
+    const options = Object.fromEntries(kept);
+    return [{ ...image, service, card, user, renamed, ignored, query: kept.toString(), options }];
   });
 }
 
