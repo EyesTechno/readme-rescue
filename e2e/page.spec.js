@@ -233,6 +233,15 @@ test("goes to the steps", async ({ page }) => {
   await expect(page).toHaveURL(/\?user=octocat$/);
 });
 
+test("does not say that a card is broken if its server is only slow", async ({ page }) => {
+  test.slow();
+  await page.goto("/?user=asleep");
+  await expect(status(page)).toContainText("All good", { timeout: 15000 });
+  await page.goto("/?user=silent");
+  await expect(card(page, "GitHub Readme Stats")).toContainText("It took too long to answer", { timeout: 15000 });
+  await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
+});
+
 const WAYS_TO_TYPE = [
   "fine",
   " @fine ",

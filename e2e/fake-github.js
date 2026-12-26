@@ -1,6 +1,11 @@
 // GitHub for the browser tests, so they never touch the network or its request limit.
+import { PROXY_WAIT } from "../src/profile.js";
+
 export const STATS = "https://github-readme-stats.vercel.app/api";
 const STREAK = "https://streak-stats.demolab.com/?user=octocat";
+// The first one is late once and then answers, and the other one is always late.
+const ASLEEP = "https://github-readme-stats-asleep.vercel.app/api";
+const SILENT = "https://github-readme-stats-silent.vercel.app/api";
 const BADGE = "https://example.com/badge.svg";
 const VISITS = "https://example.com/visits.svg";
 const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>';
@@ -40,6 +45,8 @@ const PROFILES = {
     readme: `![](${STATS}?username=oldname&theme=dark) ![](${STATS}?username=hubot)`,
     images: [`${STATS}?username=oldname&theme=dark`, `${STATS}?username=hubot`],
   },
+  asleep: { readme: `![](${ASLEEP}?username=asleep)`, images: [`${ASLEEP}?username=asleep`] },
+  silent: { readme: `![](${SILENT}?username=silent)`, images: [`${SILENT}?username=silent`] },
   moved: { readme: "Hi", images: [], repository: "newer/moved" },
   repaired: { readme: "![](profile-cards/stats.svg)", images: [] },
   plain: { readme: "Hi", images: [] },
@@ -81,9 +88,14 @@ function answerApi(path, accept, repository) {
   };
 }
 
-function answerImage(path) {
-  const address = Buffer.from(path.slice(1), "hex").toString();
-  if (address === STREAK) return { contentType: "image/svg+xml", body: PICTURE };
+async function answerImage(url) {
+  const address = Buffer.from(url.pathname.slice(1), "hex").toString();
+  const isLate = address.startsWith(SILENT) || (address.startsWith(ASLEEP) && !url.search);
+  if (isLate) {
+    await new Promise((done) => setTimeout(done, PROXY_WAIT + 200));
+    return { status: 504, contentType: "text/plain", body: "Error Fetching Resource" };
+  }
+  if (address === STREAK || address.startsWith(ASLEEP)) return { contentType: "image/svg+xml", body: PICTURE };
   return { status: 502, contentType: "text/plain", body: "Error" };
 }
 
@@ -97,6 +109,9 @@ export async function fakeGitHub(page) {
     const request = route.request();
     return route.fulfill(answerApi(pathOf(request), request.headers().accept, repository));
   });
-  await page.route(PROXY + "**", (route) => route.fulfill(answerImage(pathOf(route.request()))));
+  await page.route(PROXY + "**", async (route) => {
+    const answer = await answerImage(new URL(route.request().url()));
+    await route.fulfill(answer);
+  });
   return repository;
 }

@@ -70,6 +70,7 @@ async function checkImage(address, signal) {
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
     });
     if (answer.status === 429) return "unsure";
+    if (answer.status === 504) return "late";
     const type = answer.headers.get("content-type") ?? "";
     if (!type.startsWith("image/")) {
       await answer.body?.cancel();

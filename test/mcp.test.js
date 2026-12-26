@@ -91,6 +91,12 @@ test("says when there is nothing to repair", async (t) => {
   assert.deepEqual({ workflow, readme, steps }, { workflow: null, readme: null, steps: [] });
 });
 
+test("does not say that a card is broken if its server did not answer in time", async (t) => {
+  const { check } = await start(t);
+  const { cards, no_answer: unanswered } = await check("asleep");
+  assert.deepEqual([cards.shown[0].state, unanswered], ["unsure", 1]);
+});
+
 test("gives the README with only the broken addresses changed, and the workflow", async (t) => {
   const { repair } = await start(t);
   const { readme, workflow, steps, notes } = await repair("octocat");

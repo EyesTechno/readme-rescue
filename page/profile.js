@@ -1,5 +1,5 @@
 // Reads the README of a profile, and asks GitHub which of its images people can see now.
-import { reader, twice } from "../src/profile.js";
+import { PROXY_WAIT, reader, twice } from "../src/profile.js";
 import { lang, t } from "./i18n.js";
 
 const KEPT = 5 * 60 * 1000;
@@ -62,6 +62,7 @@ export const { loadProfile, isUser, pictures, savedWorkflow } = reader({ api, ta
 const checkImage = (address) =>
   new Promise((done) => {
     const image = new Image();
+    const start = performance.now();
     const finish = (state) => {
       clearTimeout(timer);
       image.onload = null;
@@ -70,7 +71,8 @@ const checkImage = (address) =>
     };
     const timer = setTimeout(() => finish("unsure"), TIMEOUT);
     image.onload = () => finish("works");
-    image.onerror = () => finish("broken");
+    // A page cannot read which error it was, but only a server that did not answer takes this long.
+    image.onerror = () => finish(performance.now() - start < PROXY_WAIT ? "broken" : "late");
     image.referrerPolicy = "no-referrer";
     image.src = address;
   });
