@@ -8,4 +8,4 @@ Replaces the card of [GitHub Readme Stats](https://github.com/anuraghazra/github
 
 ## Options
 
-All those [the card has](../cards/top-langs.md#options). `show_icons`, `icon_color`, `include_all_commits`, `line_height`, `cache_seconds`, `disable_animations` and `count_private` go without notice, because this card never used them.
+All those [the card has](../cards/top-langs.md#options). Without `role` and `hide_values`, which only the successor has: the page says so if an address has them. Any other option did not change the picture, so it goes without notice.

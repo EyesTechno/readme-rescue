@@ -6,5 +6,5 @@ export default {
   matches: (url) =>
     /(^|[.-])(github-contributor-stats|github-repository-contribution-stats)([.-]|$)/.test(url.hostname) &&
     /^\/api\/?$/.test(url.pathname),
-  noEffect: ["cache_seconds", "layout"],
+  lost: ["hide", "hide_contributor_rank", "locale"],
 };

@@ -8,4 +8,4 @@ Replaces the card of [GitHub Readme Streak Stats](https://github.com/DenverCoder
 
 ## Options
 
-All those [the card has](../cards/streak.md#options). `disable_animations` and `type` go without notice.
+All those [the card has](../cards/streak.md#options). Without `excludeDaysLabel`: the page says so if an address has it. Any other option did not change the picture, so it goes without notice.

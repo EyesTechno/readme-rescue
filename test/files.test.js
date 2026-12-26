@@ -81,6 +81,16 @@ test("every service replaces with a card that exists", () => {
       service.id,
     );
 });
+test("an option is not lost if the card has it", () => {
+  for (const { id, card, lost = [] } of services) {
+    const { options } = cards.find((one) => one.id === card);
+    assert.deepEqual(
+      lost.filter((name) => options.includes(name)),
+      [],
+      id,
+    );
+  }
+});
 test("only one service takes each address", () => {
   const addresses = [
     "https://github-readme-stats.vercel.app/api?username=a",

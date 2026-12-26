@@ -1,4 +1,4 @@
-import { isReadmeStats, noEffect } from "../src/readme-stats.js";
+import { isReadmeStats } from "../src/readme-stats.js";
 
 export default {
   id: "pin",
@@ -7,5 +7,5 @@ export default {
   user: "username",
   matches: (url) =>
     isReadmeStats(url) && /^\/api\/pin\/?$/.test(url.pathname) && Boolean(url.searchParams.get("repo")?.trim()),
-  noEffect: [...noEffect, "show_icons"],
+  lost: ["locale", "card_width", "show", "number_format", "text_bold", "line_height"],
 };
