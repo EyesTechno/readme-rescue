@@ -1,0 +1,68 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.3.schema.json",
+  "manifest_version": "0.3",
+  "name": "readme-rescue",
+  "display_name": "readme-rescue",
+  "version": "0.3.0",
+  "description": "Finds the broken stat cards of a GitHub profile README and gives back the README with working ones",
+  "long_description": "It says which images of a profile visitors cannot see, and gives the same README with only the addresses of the broken cards changed, and the GitHub Actions workflow that draws the new ones. It never writes to GitHub or to your computer: you save the texts. It only asks api.github.com and the image proxy of GitHub.",
+  "author": {
+    "name": "EyesTechno",
+    "url": "https://github.com/EyesTechno"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EyesTechno/readme-rescue.git"
+  },
+  "homepage": "https://eyestechno.github.io/readme-rescue/",
+  "documentation": "https://github.com/EyesTechno/readme-rescue#mcp-server",
+  "support": "https://github.com/EyesTechno/readme-rescue/issues",
+  "license": "MIT",
+  "privacy_policies": [
+    "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "bin/readme-rescue.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/bin/readme-rescue.js",
+        "mcp"
+      ],
+      "env": {
+        "README_RESCUE_TOKEN": "${user_config.token}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "check_profile_readme",
+      "description": "Says which images of a profile README are broken, and which card repairs each one"
+    },
+    {
+      "name": "repair_profile_readme",
+      "description": "Gives the README with only the broken addresses changed, the workflow, and what to do with them"
+    }
+  ],
+  "user_config": {
+    "token": {
+      "type": "string",
+      "title": "GitHub token",
+      "description": "Optional, for a higher request limit. Use one without any permission",
+      "sensitive": true,
+      "required": false,
+      "default": ""
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=22"
+    }
+  }
+}
