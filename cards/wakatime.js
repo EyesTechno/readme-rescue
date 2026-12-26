@@ -25,7 +25,6 @@ export function languages({ languages: all }, options) {
 export default {
   id: "wakatime",
   name: "WakaTime",
-  since: "0.2.0",
   options: ["theme", "title_color", "text_color", "border_color", "bg_color", "layout", "langs_count", "hide", "display_format", "hide_progress", "hide_title", "custom_title", "hide_border", "border_radius", "card_width", "line_height"],
   layouts: ["normal", "compact"],
   needs: () => ["wakatime"],

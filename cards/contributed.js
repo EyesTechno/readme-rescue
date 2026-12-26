@@ -20,7 +20,6 @@ export function choose({ user, contributed }, options) {
 export default {
   id: "contributed",
   name: "Top contributed repositories",
-  since: "0.2.0",
   options: ["theme", "title_color", "text_color", "icon_color", "border_color", "bg_color", "limit", "combine_all_yearly_contributions", "order_by", "hide_title", "custom_title", "hide_border", "border_radius", "line_height"],
   needs: (options) => [yes(options.combine_all_yearly_contributions) ? "contributed:all" : "contributed"],
 
