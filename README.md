@@ -22,6 +22,7 @@ The pictures are yours, so there is no other server that can go away. There is n
 | [streak](docs/cards/streak.md) | [GitHub Readme Streak Stats](docs/services/streak.md) | Days in a row with contributions |
 | [trophies](docs/cards/trophies.md) | [GitHub Profile Trophy](docs/services/trophies.md) | A rank for each number |
 | [activity-graph](docs/cards/activity-graph.md) | [GitHub Readme Activity Graph](docs/services/activity-graph.md) | Contributions of the last days |
+| [pin](docs/cards/pin.md) | [GitHub Readme Stats, repository](docs/services/pin.md) | Stars and forks of one repository |
 
 They keep most options of the original, and its themes. Without a theme, they follow the light or dark mode of the visitor. The design is new, so they do not look exactly the same. See them all in the [demo](demo/README.md).
 

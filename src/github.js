@@ -42,13 +42,20 @@ const REPOSITORIES = `query($login: String!, $after: String) { user(login: $logi
     pageInfo { hasNextPage endCursor }
     nodes { name isFork createdAt stargazerCount languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name color } } } }
 } } }`;
+const REPOSITORY = `query($login: String!, $name: String!) { repository(owner: $login, name: $name) {
+  name owner { login } descriptionHTML isPrivate isArchived isTemplate stargazerCount forkCount primaryLanguage { name color }
+} }`;
 const YEAR = `query($login: String!, $from: DateTime!, $to: DateTime!) { user(login: $login) { contributionsCollection(from: $from, to: $to) {
   totalCommitContributions contributionCalendar { weeks { contributionDays { date contributionCount } } }
 } } }`;
 
 const days = (collection) => collection.contributionCalendar.weeks.flatMap((week) => week.contributionDays).map((day) => ({ date: day.date, count: day.contributionCount }));
 
+// GitHub writes the emoji of a description for us, but as HTML. Its own ones, like :octocat:, are images and go.
+const plain = (html) => html.replace(/<[^>]*>/g, "").replace(/&(?:#(\d+)|#x([\da-f]+)|(lt|gt|quot|amp));/gi, (all, code, hex, name) => (name ? { lt: "<", gt: ">", quot: '"', amp: "&" }[name.toLowerCase()] : String.fromCodePoint(Math.min(0x10ffff, code ? Number(code) : parseInt(hex, 16))))).trim();
+
 // Everything the cards can ask for. Each part is read once, and only if a card needs it.
+// A part can have a detail, like "repository:name".
 export function account(graphql, login) {
   const parts = {
     async user() {
@@ -75,6 +82,13 @@ export function account(graphql, login) {
         after = pageInfo.endCursor;
       }
     },
+    async repository(name) {
+      if (!name) throw new Error('Say which repository, like "pin?repo=name".');
+      const { repository: one } = await graphql(REPOSITORY, { login, name }).catch((error) => { throw error.type === "NOT_FOUND" ? new Error(`There is no public repository called "${login}/${name}".`) : error; });
+      // The token can read a private repository if the workflow is in it, and the picture may be public.
+      if (one.isPrivate) throw new Error(`"${login}/${name}" is private, so it has no card.`);
+      return { name: one.name, owner: one.owner.login, description: plain(one.descriptionHTML), archived: one.isArchived, template: one.isTemplate, stars: one.stargazerCount, forks: one.forkCount, language: one.primaryLanguage };
+    },
     async years() {
       const all = [];
       for (const year of [...(await read("user")).years].sort()) {
@@ -85,11 +99,14 @@ export function account(graphql, login) {
     },
   };
   const answers = {};
-  const read = (name) => (answers[name] ??= parts[name]());
-  // The account goes first, so a user that does not exist gets a clear error.
-  return async (names) => {
-    const all = { user: await read("user") };
-    for (const name of names) all[name] = await read(name);
+  const read = (need) => {
+    const [name, detail] = need.split(/:(.*)/s);
+    return (answers[need] ??= parts[name](detail));
+  };
+  // The account goes first, so a user that does not exist gets a clear error. A repository can also be of an organization, so it goes alone.
+  return async (needs) => {
+    const all = needs.length && needs.every((need) => need.startsWith("repository:")) ? {} : { user: await read("user") };
+    for (const need of needs) all[need.split(":")[0]] = await read(need);
     return all;
   };
 }
