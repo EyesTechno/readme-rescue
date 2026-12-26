@@ -30,6 +30,7 @@ const READMES = {
   newname: `![](${STATS}?username=oldname)`,
   huge: "a".repeat(200001),
   slow: "![](https://example.com/slow.svg)",
+  asleep: "![](https://github-readme-stats-asleep.vercel.app/api?username=asleep)",
 };
 const WORKFLOWS = {
   old: OLD,
@@ -55,6 +56,7 @@ const proxyOf = (address) => "https://camo.githubusercontent.com/" + Buffer.from
 function answerImage(path, signal) {
   const address = Buffer.from(path.slice(1), "hex").toString();
   if (address.includes("slow")) return wait(signal);
+  if (address.includes("asleep")) return new Response("Error Fetching Resource", { status: 504 });
   if (address !== STREAK) return new Response("Error", { status: 502, headers: { "content-type": "text/plain" } });
   return new Response('<svg xmlns="http://www.w3.org/2000/svg"/>', { headers: { "content-type": "image/svg+xml" } });
 }

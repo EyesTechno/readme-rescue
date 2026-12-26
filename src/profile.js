@@ -96,12 +96,18 @@ export function reader({ api, tags, t }) {
   return { loadProfile, isUser, pictures, savedWorkflow };
 }
 
-// Asks twice before saying that an image is broken.
+// GitHub's proxy waits this long for the server of an image, and then it gives an error. Many servers sleep until
+// somebody asks: they are late once, and work the next time.
+export const PROXY_WAIT = 4000;
+
+// Asks twice before saying that an image is broken. "check" says "late" if the proxy did not wait more, and a server
+// that is late twice is not broken: nobody knows.
 export const twice =
   (check) =>
   async (address, wait = 1500) => {
     const first = await check(address);
-    if (first !== "broken") return first;
+    if (first !== "broken" && first !== "late") return first;
     await new Promise((done) => setTimeout(done, wait));
-    return check(`${address}?again`);
+    const second = await check(`${address}?again`);
+    return second === "late" ? "unsure" : second;
   };
