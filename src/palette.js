@@ -37,9 +37,12 @@ export function background(text) {
 }
 
 // A theme is a line of colours, in the order of "roles". Undefined if there is none with that name.
-function readTheme({ themes, roles }, name) {
-  const values = themes[name?.toLowerCase()]?.split(" ");
-  return values && Object.fromEntries(roles.map((role, i) => [role, values[i]]));
+function readTheme({ themes, roles }, name = "") {
+  const key = name.toLowerCase();
+  // "constructor" is in every object, but it is not a theme.
+  if (!Object.hasOwn(themes, key)) return undefined;
+  const values = themes[key].split(" ");
+  return Object.fromEntries(roles.map((role, i) => [role, values[i]]));
 }
 
 const isDark = ({ stops }) => behind(stops).every((one) => contrast(WHITE, one) >= TEXT_CONTRAST);
