@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import card, { pick, scale } from "../../cards/activity-graph.js";
+import { move } from "../../src/days.js";
+import { width } from "../../src/measure.js";
 import { NOW, data, draw, texts } from "../helpers.js";
 
 test("draws the last 31 days, or as many as asked", () => {
@@ -45,6 +47,31 @@ test("has bigger texts and fewer dates where the picture is small", () => {
   const dates = (name) => svg.match(new RegExp(`class="text axis ${name}"`, "g")).length;
   assert.match(svg, /@media\(max-width:600px\)\{\.axis\{font-size:30px\}/);
   assert.deepEqual([dates("many"), dates("few")], [16, 6]);
+});
+
+// The dates under the graph of the last days, as many as "length": { name, middle, date }. "name" is "many" for the
+// wide picture and "few" for the small one.
+function datesOf(length) {
+  const to = "2026-12-26";
+  const days = Array.from({ length }, (_, i) => ({ date: move(to, i + 1 - length), count: 1 }));
+  const svg = draw(card, { from: days[0].date, to }, { ...data(), years: [{ days }] });
+  const found = svg.matchAll(/class="text axis (many|few)" x="([^"]+)"[^>]*>([^<]*)</g);
+  return Array.from(found, ([, name, middle, date]) => ({ name, middle: Number(middle), date }));
+}
+
+test("every date has its month when they are more than a month apart", () => {
+  // The dates are 100 days apart or more from 595 days on in the small picture, and from 1585 in the wide one.
+  for (const length of [594, 595, 730, 1584, 1585, 2500]) {
+    for (const { date } of datesOf(length)) assert.match(date, /^[A-Z][a-z]{2} \d+$/, `${length} days`);
+  }
+});
+test("the last date does not go over the edge, also with the bigger texts", () => {
+  const sizes = { many: 18, few: 30 };
+  for (const [name, size] of Object.entries(sizes)) {
+    const { middle, date } = datesOf(730).findLast((one) => one.name === name);
+    assert.equal(date, "Dec 26");
+    assert.ok(middle + width(date, size) / 2 <= 1200, `${name}: ${middle}`);
+  }
 });
 test("a low graph leaves out the numbers that would touch", () => {
   const change = data();

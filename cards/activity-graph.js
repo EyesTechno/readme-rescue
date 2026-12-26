@@ -1,4 +1,5 @@
 import { format, isDate, today, until } from "../src/days.js";
+import { width } from "../src/measure.js";
 import { full, round, short } from "../src/numbers.js";
 import { no, number, yes } from "../src/options.js";
 import { palette } from "../src/palette.js";
@@ -19,11 +20,16 @@ const roles = {
 const WIDTH = 1200;
 const LEFT = 90;
 const RIGHT = WIDTH - 40;
+// The least space between a date and the edge of the card.
+const EDGE = 8;
+
+const TEXT_SIZE = 18;
+const SMALL_TEXT_SIZE = 30;
 
 // The size of the picture on the screen, not the one of the screen. On a phone, the texts of a graph this wide
 // would be tiny, so there are fewer and bigger. "many" are the texts for a wide picture, and "few" for a small one.
 const SMALL =
-  "@media(max-width:600px){.axis{font-size:30px}.side{transform:translateY(4px)}.many{display:none}}" +
+  `@media(max-width:600px){.axis{font-size:${SMALL_TEXT_SIZE}px}.side{transform:translateY(4px)}.many{display:none}}` +
   "@media(min-width:600.02px){.few{display:none}}";
 // The least room that each number needs.
 const NUMBERS = [
@@ -32,8 +38,8 @@ const NUMBERS = [
 ];
 // How many dates there are at most, and how far below the graph.
 const DATES = [
-  { also: "axis many", most: 16, below: 30 },
-  { also: "axis few", most: 6, below: 40 },
+  { also: "axis many", size: TEXT_SIZE, most: 16, below: 30 },
+  { also: "axis few", size: SMALL_TEXT_SIZE, most: 6, below: 40 },
 ];
 
 // Round steps, never less than 1 because there are no half contributions.
@@ -78,14 +84,17 @@ function drawScale({ step, top }, y, hasGrid) {
 
 // The dates under the graph, counted from the last one. The month is only in the first of each.
 function drawDates(days, x, bottom) {
-  return DATES.flatMap(({ also, most, below }) => {
+  return DATES.flatMap(({ also, size, most, below }) => {
     const every = Math.ceil(days.length / most);
     const isShown = (i) => (days.length - 1 - i) % every === 0;
     return days.flatMap(({ date }, i) => {
       if (!isShown(i)) return [];
-      const isFirstOfMonth = i < every || date.slice(8) <= String(every).padStart(2, "0");
+      const isFirstOfMonth = i < every || Number(date.slice(8)) <= every;
       const written = format(date, isFirstOfMonth ? "M j" : "j", date);
-      return [text("text", x(i), bottom + below, 18, written, { anchor: "middle", also })];
+      // The last point is close to the edge, so a long date there is moved to the left.
+      const furthest = WIDTH - EDGE - width(written, size) / 2;
+      const middle = round(Math.min(x(i), furthest));
+      return [text("text", middle, bottom + below, TEXT_SIZE, written, { anchor: "middle", also })];
     });
   });
 }
