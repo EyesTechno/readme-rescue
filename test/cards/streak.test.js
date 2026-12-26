@@ -40,3 +40,11 @@ test("starts in the year asked for", () => {
   change.years = [{ year: 2025, days: days([5], "2025-05-01") }, { year: 2026, days: days([1], "2026-12-26") }];
   assert.equal(texts(draw(card, { starting_year: "2026" }, change))[0], "1");
 });
+test("reads the colours by name, as the original", () => {
+  const svg = draw(card, { background: "Black", ring: "red", fire: "00ff00", border: "transparent", dates: "nothing" });
+  assert.match(svg, /\.back\{fill:#000000\}/);
+  assert.match(svg, /\.ring\{fill:#ff0000\}/);
+  assert.match(svg, /\.fire\{fill:#00ff00\}/);
+  assert.match(svg, /\.border-line\{stroke:#000000;stroke-opacity:0\}/);
+  assert.equal(draw(card, { dates: "nothing" }), draw(card));
+});

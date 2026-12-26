@@ -1,3 +1,4 @@
+import { named } from "../src/color-names.js";
 import { format, today, until, weekday, move } from "../src/days.js";
 import { fit, frame, full, list, number, owner, palette, possessive, round, short, text, yes } from "../src/svg.js";
 import * as themes from "../themes/streak.js";
@@ -9,6 +10,8 @@ const roles = {
   label: { option: "currStreakLabel", theme: "currStreakLabel", usual: "ring", text: true }, labels: { option: "sideLabels", theme: "sideLabels", usual: "text", text: true },
   dates: { option: "dates", usual: "muted", text: true },
 };
+// The original also takes colours by name.
+const hexed = (options) => ({ ...options, ...Object.fromEntries(Object.values(roles).map(({ option }) => [option, named(options[option])])) });
 const NAMES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 const isOn = (date, excluded) => excluded.includes(NAMES[weekday(date)]);
 
@@ -57,7 +60,7 @@ export default {
         + text("dates", x, main ? 162 : 142, 12, fit(dates, 12, room), middle);
     });
     return frame({
-      width: wide, height: 195, title: `${possessive(owner(user))} contribution streak`, sets: palette(options, { themes, roles }), body: body.join("\n"),
+      width: wide, height: 195, title: `${possessive(owner(user))} contribution streak`, sets: palette(hexed(options), { themes, roles }), body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 97),
       description: parts.map(({ value, label, dates }) => `${label}: ${value} (${dates})`).join(". "),
     });
