@@ -54,3 +54,11 @@ test("hides the lines, the ring or the dates when they are transparent", () => {
   assert.match(svg, /\.ring-line\{stroke:#000000;stroke-opacity:0\}/);
   assert.match(svg, /\.dates\{fill:#000000;fill-opacity:0\}/);
 });
+test("the height moves the parts to the middle, and has a minimum", () => {
+  const tall = draw(card, { card_height: "245" });
+  assert.match(tall, /width="495" height="245"/);
+  assert.match(tall, /<g transform="translate\(0 25\)">/);
+  assert.match(tall, /d="M165 3V192"/);
+  assert.match(draw(card, { card_height: "50" }), /height="170"/);
+  assert.equal(draw(card, { card_height: "195" }), draw(card));
+});

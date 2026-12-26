@@ -36,7 +36,7 @@ export function streaks(days, { weekly = false, excluded = [] } = {}) {
 export default {
   id: "streak",
   name: "Streak",
-  options: ["theme", "background", "border", "stroke", "ring", "fire", "currStreakNum", "sideNums", "currStreakLabel", "sideLabels", "dates", "hide_border", "border_radius", "date_format", "mode", "exclude_days", "short_numbers", "timezone", "starting_year", "card_width", "hide_total_contributions", "hide_current_streak", "hide_longest_streak"],
+  options: ["theme", "background", "border", "stroke", "ring", "fire", "currStreakNum", "sideNums", "currStreakLabel", "sideLabels", "dates", "hide_border", "border_radius", "date_format", "mode", "exclude_days", "short_numbers", "timezone", "starting_year", "card_width", "card_height", "hide_total_contributions", "hide_current_streak", "hide_longest_streak"],
   needs: () => ["years"],
 
   render({ user, years }, options, { now }) {
@@ -51,16 +51,19 @@ export default {
       !yes(options.hide_longest_streak) && { value: shown(longest.length), label: `Longest ${unit} streak`, dates: range(longest) },
     ].filter(Boolean);
     const wide = Math.round(number(options.card_width, 495, Math.max(1, parts.length) * 150, 1200)), column = wide / Math.max(1, parts.length);
+    const height = Math.round(number(options.card_height, 195, 170, 1200)), down = round((height - 195) / 2);
     const body = parts.map(({ value, label, dates, main }, i) => {
       const x = round(column * (i + 0.5)), middle = { anchor: "middle" }, room = column - 12;
-      return (i ? `<path class="stroke-line" d="M${round(column * i)} 28V167"/>` : "") + (main
+      return (i ? `<path class="stroke-line" d="M${round(column * i)} ${28 - down}V${167 + down}"/>` : "") + (main
         ? `<circle class="ring-line" fill="none" stroke-width="5" cx="${x}" cy="72" r="40" stroke-dasharray="211.3 40" transform="rotate(-61 ${x} 72)"/><path class="fire" transform="translate(${round(x - 10)} 17)" d="M10 0c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 1-5 3-7 0 2 1 3 2 3 2-2 1-6 2-10z"/>`
           + text("number", x, 82, value.length > 5 ? 18 : 28, value, { bold: true, ...middle }) + text("label", x, 140, 14, fit(label, 14, room, true), { bold: true, ...middle })
         : text("sides", x, 82, value.length > 9 ? 20 : 28, value, { bold: true, ...middle }) + text("labels", x, 116, 14, fit(label, 14, room), middle))
         + text("dates", x, main ? 162 : 142, 12, fit(dates, 12, room), middle);
     });
+    // The parts are placed for a height of 195, and move together to the middle of any other.
+    if (down) body.unshift(`<g transform="translate(0 ${down})">`), body.push("</g>");
     return frame({
-      width: wide, height: 195, title: `${possessive(owner(user))} contribution streak`, sets: palette(hexed(options), { themes, roles }), body: body.join("\n"),
+      width: wide, height, title: `${possessive(owner(user))} contribution streak`, sets: palette(hexed(options), { themes, roles }), body: body.join("\n"),
       border: !yes(options.hide_border), radius: number(options.border_radius, 6, 0, 97),
       description: parts.map(({ value, label, dates }) => `${label}: ${value} (${dates})`).join(". "),
     });
