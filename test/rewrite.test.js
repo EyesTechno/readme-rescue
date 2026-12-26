@@ -31,6 +31,10 @@ test("a lonely backtick does not hide what comes later", () => {
   assert.deepEqual(urls("a ` b\n\n![](https://a.b/1) ` c"), ["https://a.b/1"]);
   assert.deepEqual(urls("<p>`</p>\n<img src='https://a.b/1'>\n<p>`</p>"), ["https://a.b/1"]);
 });
+test("a long line of dashes or quotes is read at once", { timeout: 5000 }, () => {
+  for (const mark of ["- ", "* ", "> "]) assert.equal(findImages(`${mark.repeat(5000)}\n![](https://a.com/x.svg)`).length, 1);
+  assert.deepEqual(findImages("> - ```\n> ![](https://a.com/x.svg)\n> ```\n"), []);
+});
 test("hiding code keeps the length and the lines", () => {
   const text = "a\r\n```\r\ncode ñ 😀\r\n```\r\n<!-- x\n-->`y`";
   assert.equal(hideCode(text).length, text.length);
