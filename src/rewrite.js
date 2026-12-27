@@ -36,6 +36,8 @@ export function findCards(readme, { services, cards, owner }) {
   return findImages(readme).flatMap((image) => {
     if (!URL.canParse(image.url)) return [];
     const url = new URL(image.url);
+    // The servers read "example.com//api" as "example.com/api".
+    url.pathname = url.pathname.replace(/^\/{2,}/, "/");
     const service = services.find((one) => one.matches(url));
     if (!service) return [];
     const card = cards.find((one) => one.id === service.card);
