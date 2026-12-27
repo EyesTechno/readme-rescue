@@ -37,7 +37,8 @@ const READMES = {
   files: "![](here.png)\n\n![](gone.png)\n\n![](elsewhere.png)",
   uploaded: `![](${UPLOADED})`,
   failing: "![](https://github-readme-stats-failing.vercel.app/api?username=failing)",
-  badges: "![](https://a.b/no-badge) ![](https://a.b/no-package) ![](https://a.b/old-badge) ![](https://a.b/good-badge)",
+  badges:
+    "![](https://a.b/no-badge) ![](https://a.b/no-package) ![](https://a.b/old-badge) ![](https://a.b/good-badge)",
   crowded: "![](https://github-readme-stats-busy.vercel.app/api?username=crowded)",
   asleep: "![](https://github-readme-stats-asleep.vercel.app/api?username=asleep)",
 };
