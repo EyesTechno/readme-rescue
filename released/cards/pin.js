@@ -25,17 +25,18 @@ export function wrap(value, size, room, most) {
     lines[lines.length - 1] += more;
   };
   const fits = (text) => width(text, size) <= room;
+  const addLetters = (text) => {
+    for (const letter of text) {
+      if (fits(lines.at(-1) + letter)) addToLast(letter);
+      else lines.push(letter);
+    }
+  };
 
   for (const word of value.split(/\s+/).filter(Boolean)) {
     const spaced = (lines.at(-1) ? " " : "") + word;
     if (fits(lines.at(-1) + spaced)) addToLast(spaced);
     else if (fits(word)) lines.push(word);
-    else {
-      for (const letter of spaced) {
-        if (fits(lines.at(-1) + letter)) addToLast(letter);
-        else lines.push(letter);
-      }
-    }
+    else addLetters(spaced);
   }
   if (lines.length <= most) return lines;
   const rest = lines.slice(most - 1).join(" ");

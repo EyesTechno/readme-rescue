@@ -75,6 +75,18 @@ function readPlace({ html_url: address, path }) {
   return { owner, repository, branch };
 }
 
+// A file or a folder of the profile repository as it is now, or null if it is not there. Without a branch, it is the
+// main one.
+async function readNow(api, { owner, repository, branch }, path, format) {
+  const query = branch ? `?ref=${encodeURIComponent(branch)}` : "";
+  try {
+    return await api(`repos/${owner}/${repository}/contents/${path}${query}`, format, true);
+  } catch (error) {
+    if (error.missing) return null;
+    throw error;
+  }
+}
+
 // - "api" gets a path, a format and if the answer has to be new, and gives the text. Its error has "missing" if there
 //   is nothing there
 // - "tags" finds the images in GitHub's HTML
@@ -105,24 +117,12 @@ export function reader({ api, tags, t }) {
     return JSON.parse(body).type === "User";
   }
 
-  // A file or a folder of the profile repository as it is now, or null if it is not there. Without a branch, it is
-  // the main one.
-  async function read({ owner, repository, branch }, path, format) {
-    const query = branch ? `?ref=${encodeURIComponent(branch)}` : "";
-    try {
-      return await api(`repos/${owner}/${repository}/contents/${path}${query}`, format, true);
-    } catch (error) {
-      if (error.missing) return null;
-      throw error;
-    }
-  }
-
   // The names of the pictures that the action has already saved.
   async function pictures(profile, folder = FOLDER) {
-    const files = JSON.parse((await read(profile, folder, JSON_FORMAT)) ?? "[]");
+    const files = JSON.parse((await readNow(api, profile, folder, JSON_FORMAT)) ?? "[]");
     return new Set(files.map(({ name }) => name));
   }
-  const savedWorkflow = (profile) => read(profile, PATH, RAW_FORMAT);
+  const savedWorkflow = (profile) => readNow(api, profile, PATH, RAW_FORMAT);
   return { loadProfile, isUser, pictures, savedWorkflow };
 }
 
