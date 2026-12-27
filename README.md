@@ -118,10 +118,17 @@ How it was done:
 - These are the numbers of the MCP server. The page misses a few more, because it cannot read what a badge says.
 - The badges of travis-ci.org that say "unknown" count as working here, but that site has closed.
 
+Later, 412 other profiles were measured, with 3,921 pictures. Here the tool read the answers of the proxy, saved before:
+
+- It named 365 as broken. All were still broken when they were asked for again, more than an hour later.
+- It called 10 "no answer". Three are cards of servers that never answered in time. The other seven work: the program that saved the answers could not read them, because they are too big or have a space in their name.
+- A search for errors in the ones that it called fine found three that it missed. They are cards of tools that it does not know: they load, but only show an error.
+- The quick way gave 299 new addresses. 294 drew the card. Three were of repositories that do not exist any more. The other two had a background that the new server refuses, and that was corrected.
+
 ## What it does not do
 
 - It does not change cards that work or links. If another image is broken, you can choose to remove it: the page never does it by itself. For a few, it offers the address where the same picture is now: the icons that Devicon took out, the logo of Flask in Vector Logo Zone, the sizes that Wikimedia does not give any more, and the addresses with a space that GitHub cannot read. It does not ask for the new address before.
-- The page cannot read what a picture says. It knows the error of GitHub Readme Stats by its size. Any other card that loads counts as working, even if it shows an error.
+- The page cannot read what a picture says. It knows the error of GitHub Readme Stats by its size. Any other card that loads counts as working, even if it shows an error. The server reads some more errors, but not those of every tool.
 - It does not count private repositories. No personal token means no private numbers, except the contributions you chose to show on your profile.
 - The cards are in English. Stats, languages and streak can also be in Spanish or Portuguese, with `locale=es` or `locale=pt`.
 - GitHub stops scheduled workflows in repositories without activity for 60 days. If it happens, turn it on again in the Actions tab.
