@@ -11,27 +11,48 @@ export const cleanUser = (text) =>
   text.trim().replace(/^@|^(?:https?:\/\/)?(?:www\.)?github\.com\/([^/?#]+).*$/i, "$1");
 export const isName = (user) => /^[a-z\d](?:[a-z\d_-]{0,38})$/i.test(user);
 
+// The page of a file on GitHub. In an image, GitHub changes it for the file itself: "/raw/" in the place of "/blob/".
+const FILE_PAGE = /^(https:\/\/github\.com\/[^/]+\/[^/]+)\/blob\//;
+
 // The same address can be written in more than one way.
 export function same(address) {
   const trimmed = address.trim();
-  return URL.canParse(trimmed) ? new URL(trimmed).href.replace(/(%20|\s)+/g, "") : trimmed;
+  if (!URL.canParse(trimmed)) return trimmed;
+  return new URL(trimmed).href.replace(/(%20|\s)+/g, "").replace(FILE_PAGE, "$1/raw/");
 }
 
 // GitHub shows other people's images through its own proxy. Asking there gives what visitors see, and the other
 // servers never see this visitor.
 const PROXY = "https://camo.githubusercontent.com/";
 // The files of repositories and the pictures of issues are on GitHub already, so they have no proxy.
-const HOSTED = /^https:\/\/(?:raw|user-images)\.githubusercontent\.com\//;
+const HOSTED = /^https:\/\/(?:github\.com|(?:raw|user-images)\.githubusercontent\.com)\//;
+// "https:", "data:" or "//example.com"
+const HAS_SERVER = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i;
+
+// The address of a file that the README names by its path: "img/cat.png" starts at the folder of the README, and
+// "/img/cat.png" at the top of the repository. Undefined if it is not one.
+function fileAddress(written, { owner, repository, branch, path }) {
+  // The pictures of the action are looked for in another way.
+  if (!written || HAS_SERVER.test(written) || written.includes(`${FOLDER}/`)) return undefined;
+  const top = `https://github.com/${owner}/${repository}/raw/${branch}/`;
+  const start = written.startsWith("/") ? top : top + encodeURI(path);
+  const fromStart = written.replace(/^\/+/, "");
+  return URL.canParse(fromStart, start) ? new URL(fromStart, start).href : undefined;
+}
 
 // "tags" are the images of GitHub's HTML: { source, original, shown }, with the address in the README and the one that
-// visitors ask for. Gives a map from the first one to the second.
-export function shownImages(tags) {
+// visitors ask for. Gives a map from the first one to the second. "place" is where the README is: without it, nobody
+// knows where the files of its repository are.
+export function shownImages(tags, place) {
   const images = new Map();
   for (const { source, original, shown = "" } of tags) {
     // <source> has a list of addresses with sizes.
     const read = (address) => (source ? address.split(/\s/)[0] : address);
+    const written = read(shown);
+    const file = place && fileAddress(written, place);
     if (original && shown.startsWith(PROXY)) images.set(same(read(original)), shown);
-    if (HOSTED.test(shown)) images.set(same(read(shown)), read(shown));
+    else if (HOSTED.test(shown)) images.set(same(written), written);
+    else if (file) images.set(same(written), file);
   }
   return images;
 }
@@ -68,7 +89,8 @@ export function reader({ api, tags, t }) {
     // Whoever changed the name of the account but not the one of the repository has no README on the profile.
     const { owner, repository, branch } = readPlace(file);
     if (owner?.toLowerCase() !== repository?.toLowerCase()) throw new Error(t.missing);
-    return { readme, path: file.path, owner, repository, branch, images: shownImages(tags(html)) };
+    const place = { path: file.path, owner, repository, branch };
+    return { readme, ...place, images: shownImages(tags(html), place) };
   }
 
   // False only if GitHub says that there is no user with that name, or that it is an organization. The action cannot
