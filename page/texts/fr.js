@@ -42,7 +42,8 @@ export default {
       ? "Une autre image est cassée aussi, mais il n'y a pas de carte pour elle ici."
       : `${n} autres images sont cassées aussi, mais il n'y a pas de carte pour elles ici.`,
   othersText:
-    "Elles restent comme elles sont, sauf si vous choisissez de les retirer. Certaines ne sont peut-être en panne que pour un moment.",
+    "Elles restent comme elles sont, sauf si vous choisissez de les modifier. Certaines ne sont peut-être en panne que pour un moment.",
+  correct: "Utiliser l'adresse où elle se trouve maintenant",
   remove: "La retirer du README",
   steps: "Comment réparer",
   yours: (user) => `Seul le compte ${user} peut le faire, dans son propre dépôt.`,
@@ -75,10 +76,10 @@ export default {
   missingSome: (names) =>
     `Il en manque encore : ${names}. Si elles n'arrivent pas, l'exécution indique ce qui a échoué.`,
   change: "Modifiez le README",
-  threeRemove:
-    "Les adresses des cartes cassées changent, et les images que vous avez choisies sont retirées. Le bouton copie le nouveau README et ouvre le vôtre : sélectionnez tout, collez et appuyez sur « Commit changes ».",
-  removeText:
-    "Seules les images que vous avez choisies sont retirées. Le bouton copie le nouveau README et ouvre le vôtre : sélectionnez tout, collez et appuyez sur « Commit changes ».",
+  threeOthers:
+    "Les adresses des cartes cassées changent, ainsi que les images que vous avez choisies.Le bouton copie le nouveau README et ouvre le vôtre : sélectionnez tout, collez et appuyez sur « Commit changes ».",
+  onlyOthers:
+    "Seules les images que vous avez choisies changent.Le bouton copie le nouveau README et ouvre le vôtre : sélectionnez tout, collez et appuyez sur « Commit changes ».",
   threeText:
     "Seules les adresses des cartes cassées changent. Le bouton copie le nouveau README et ouvre le vôtre : sélectionnez tout, collez et appuyez sur « Commit changes ».",
   copyEdit: "Copier et ouvrir GitHub",

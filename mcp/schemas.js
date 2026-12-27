@@ -23,6 +23,8 @@ export const CHECK_INPUT = z.strictObject({
   limit: z.number().int().min(1).max(100).default(20).describe("Most items in each list. The broken ones go first"),
 });
 
+const images = z.array(z.string().max(2000)).max(100).default([]);
+
 export const REPAIR_INPUT = z.strictObject({
   ...profile,
   method: z
@@ -37,14 +39,14 @@ export const REPAIR_INPUT = z.strictObject({
     .boolean()
     .default(false)
     .describe("Cards about another account show the numbers of the owner of the profile"),
-  remove_images: z
-    .array(z.string().max(2000))
-    .max(100)
-    .default([])
-    .describe(
-      'Addresses from "other_broken_images" of check_profile_readme to take out of the README. ' +
-        "Only if the owner wants it, because they can be down only for a while",
-    ),
+  correct_images: images.describe(
+    'Addresses from "other_broken_images" of check_profile_readme with "correctable", to change each one ' +
+      "for the address where the same picture is now",
+  ),
+  remove_images: images.describe(
+    'Addresses from "other_broken_images" of check_profile_readme to take out of the README. ' +
+      "Only if the owner wants it, because they can be down only for a while",
+  ),
   max_characters: z
     .number()
     .int()
@@ -70,9 +72,13 @@ export const CHECKED = z.object({
   owner: z.string(),
   summary: z.string(),
   cards: part(card),
-  other_broken_images: part(z.object({ address: z.string(), removable: z.boolean() })).describe(
-    "Broken images that are not cards. They can be down only for a while",
-  ),
+  other_broken_images: part(
+    z.object({
+      address: z.string(),
+      correctable: z.boolean().describe("The same picture is known to be at another address"),
+      removable: z.boolean(),
+    }),
+  ).describe("Broken images that are not cards. They can be down only for a while"),
   no_answer: z.number().int().describe("Images that did not answer in time, so nobody knows if they are broken"),
   own_cards: z
     .object({ total: z.number().int(), missing: z.array(z.string()) })

@@ -81,9 +81,9 @@ function freeFile(id, used) {
 // Replaces those cards and nothing else. The same card used twice is one file.
 // - "path" is the place of the README in the repository, and "taken" the files that cannot be used
 // - "known" has the cards of a workflow written before, with their files
-// - "remove" has the pieces to take out
+// - "others" has the pieces to change that are not cards
 // Gives the new README, the lines that changed, the cards with their files, and the list for the workflow.
-export function rewrite(readme, found, { path = "README.md", taken = [], known = new Map(), remove = [] } = {}) {
+export function rewrite(readme, found, { path = "README.md", taken = [], known = new Map(), others = [] } = {}) {
   const files = new Map(known);
   const used = new Set([...taken, ...known.values()]);
   const list = new Set();
@@ -98,7 +98,7 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
 
   const toRoot = "../".repeat(path.split("/").length - 1);
   const edits = cards.map((one) => ({ start: one.start, end: one.end, text: toRoot + one.file + modeOf(one) }));
-  return { ...edit(readme, [...edits, ...remove]), cards, list: [...list] };
+  return { ...edit(readme, [...edits, ...others]), cards, list: [...list] };
 }
 
 // The address of a card in the server that is alive, and with its new user if it has one.
@@ -117,11 +117,11 @@ const canMove = ({ service, url }) =>
 
 // The other way: the same cards from another server. Only the server changes, the spaces that GitHub cannot read, and
 // the user if it was asked for.
-export function move(readme, found, remove = []) {
+export function move(readme, found, others = []) {
   const cards = found.filter(canMove);
   const edits = cards.map((one) => {
     const { start, end } = one;
     return { start, end, text: liveAddress(readme.slice(start, end), one) };
   });
-  return { ...edit(readme, [...edits, ...remove]), cards };
+  return { ...edit(readme, [...edits, ...others]), cards };
 }

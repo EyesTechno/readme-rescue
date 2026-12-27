@@ -86,7 +86,7 @@ The same check and repair, for any MCP client. It needs [Node.js](https://nodejs
 
 | Tool | What it gives |
 | --- | --- |
-| `check_profile_readme` | Which images of a profile are broken, and which card repairs each one |
+| `check_profile_readme` | Which images of a profile are broken, and which card or address repairs each one |
 | `repair_profile_readme` | The README with only the broken addresses changed, the workflow, and what to do with them |
 
 Both take a username. They also take the text of a README that is not on GitHub yet: it goes to GitHub's API, which says how it would look and does not save it. The files of its own repository, such as `img/cat.png`, are not checked then, because nobody knows where they are.
@@ -120,7 +120,7 @@ How it was done:
 
 ## What it does not do
 
-- It does not change cards that work or links. If another image is broken, you can choose to remove it: the page never does it by itself.
+- It does not change cards that work or links. If another image is broken, you can choose to remove it: the page never does it by itself. For a few, it offers the address where the same picture is now: the icons that Devicon took out, the logo of Flask in Vector Logo Zone, the sizes that Wikimedia does not give any more, and the addresses with a space that GitHub cannot read. It does not ask for the new address before.
 - The page cannot read what a picture says. It knows the error of GitHub Readme Stats by its size. Any other card that loads counts as working, even if it shows an error.
 - It does not count private repositories. No personal token means no private numbers, except the contributions you chose to show on your profile.
 - The cards are in English. Stats, languages and streak can also be in Spanish or Portuguese, with `locale=es` or `locale=pt`.

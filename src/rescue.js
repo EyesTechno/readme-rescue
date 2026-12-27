@@ -1,4 +1,5 @@
 // Says which images of a profile are broken, and what to change to repair it.
+import { correctAddress } from "./address.js";
 import { removal } from "./edit.js";
 import { findImages } from "./images.js";
 import { same } from "./profile.js";
@@ -81,15 +82,23 @@ export function removals(readme, address, all = findImages(readme)) {
   return pieces.length && pieces.every(Boolean) ? pieces : null;
 }
 
+// The pieces of a README to change so an image comes from the address where it is now, or null if there is no other.
+export function corrections(readme, address, all = findImages(readme)) {
+  const pieces = all
+    .filter((one) => shown(one) === address)
+    .map(({ start, end }) => ({ start, end, text: correctAddress(readme.slice(start, end)) }));
+  return pieces.length && pieces.every(({ text }) => text) ? pieces : null;
+}
+
 // The new README and what to do with the workflow. "now" is the text of the one in the repository, or null,
-// and "remove" has the pieces of the README to take out. "action" is one of these:
+// and "others" has the pieces of the README to change that are not cards. "action" is one of these:
 // - "create" or "update", with the whole workflow in "file"
 // - "lines" if somebody changed it by hand, with only the new lines in "file"
 // - "none"
-export function plan({ readme, path, owner }, broken, now, remove) {
+export function plan({ readme, path, owner }, broken, now, others) {
   const known = now === null ? undefined : readWorkflow(now)?.known;
   const taken = ownPictures(readme).map((name) => `${FOLDER}/${name}`);
-  const result = rewrite(readme, broken, { path, taken, known, remove });
+  const result = rewrite(readme, broken, { path, taken, known, others });
 
   if (!broken.length) return { ...result, action: "none", file: null };
   if (now === null) return { ...result, action: "create", file: workflow(result.list, owner) };

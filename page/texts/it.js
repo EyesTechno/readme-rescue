@@ -40,7 +40,8 @@ export default {
       ? "Anche un'altra immagine è rotta, ma qui non c'è una scheda che la sostituisca."
       : `Anche altre ${n} immagini sono rotte, ma qui non c'è una scheda che le sostituisca.`,
   othersText:
-    "Restano come sono, a meno che tu non scelga di toglierle. Alcune potrebbero non funzionare solo per un po'.",
+    "Restano come sono, a meno che tu non scelga di cambiarle. Alcune potrebbero non funzionare solo per un po'.",
+  correct: "Usa l'indirizzo dove si trova ora",
   remove: "Toglila dal README",
   steps: "Come ripararlo",
   yours: (user) => `Solo ${user} può farlo, nel proprio repository.`,
@@ -73,10 +74,10 @@ export default {
   missingSome: (names) =>
     `Ne mancano ancora alcune: ${names}. Se non arrivano, l'esecuzione dice che cosa è andato storto.`,
   change: "Cambia il README",
-  threeRemove:
-    'Cambiano gli indirizzi delle schede rotte e vengono tolte le immagini che hai scelto. Il pulsante copia il nuovo README e apre il tuo: seleziona tutto, incolla e premi "Commit changes".',
-  removeText:
-    'Vengono tolte solo le immagini che hai scelto. Il pulsante copia il nuovo README e apre il tuo: seleziona tutto, incolla e premi "Commit changes".',
+  threeOthers:
+    'Cambiano gli indirizzi delle schede rotte e le immagini che hai scelto.Il pulsante copia il nuovo README e apre il tuo: seleziona tutto, incolla e premi "Commit changes".',
+  onlyOthers:
+    'Cambiano solo le immagini che hai scelto.Il pulsante copia il nuovo README e apre il tuo: seleziona tutto, incolla e premi "Commit changes".',
   threeText:
     'Cambiano solo gli indirizzi delle schede rotte. Il pulsante copia il nuovo README e apre il tuo: seleziona tutto, incolla e premi "Commit changes".',
   copyEdit: "Copia e apri GitHub",

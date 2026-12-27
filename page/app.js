@@ -1,7 +1,7 @@
 import { findImages } from "../src/images.js";
 import { byState, countBroken } from "../src/notes.js";
 import { cleanUser, isName } from "../src/profile.js";
-import { examine, removals } from "../src/rescue.js";
+import { corrections, examine, removals } from "../src/rescue.js";
 import { beforeAndAfter, cardItem, preview, tickBox } from "./card.js";
 import { $, details, el, paragraph, say } from "./dom.js";
 import { NAMES, lang, setLang, t } from "./i18n.js";
@@ -32,10 +32,10 @@ function jumpLink(count) {
 // The steps to repair the profile, with what the person has chosen until now.
 function createRepair(profile, broken, saved) {
   const chosen = new Map(broken.map((card) => [card, card]));
-  const removed = new Map();
+  const others = new Map();
   const draw = () => {
-    if (!broken.length && !removed.size) return el("section");
-    return steps(profile, [...chosen.values()], saved, [...removed.values()].flat());
+    if (!broken.length && !others.size) return el("section");
+    return steps(profile, [...chosen.values()], saved, [...others.values()].flat());
   };
   let element = draw();
   const update = () => {
@@ -49,25 +49,26 @@ function createRepair(profile, broken, saved) {
       chosen.set(card, now);
       update();
     },
-    remove(address, pieces) {
-      removed.set(address, pieces);
+    change(address, pieces) {
+      others.set(address, pieces);
       update();
     },
     keep(address) {
-      removed.delete(address);
+      others.delete(address);
       update();
     },
   };
 }
 
-// The broken images that are not cards. Taking one out is always a choice, because it can also be down only for a
-// while.
+// The broken images that are not cards. Changing one is always a choice, because it can also be down only for a while.
+// It is taken out only if nobody knows where it is now.
 function otherImages(addresses, readme, repair, isOpen) {
   const images = findImages(readme);
   const items = addresses.map((address) => {
-    const pieces = removals(readme, address, images);
-    const onChange = (isRemoved) => (isRemoved ? repair.remove(address, pieces) : repair.keep(address));
-    return el("li", {}, address, pieces && tickBox(t.remove, onChange, address));
+    const corrected = corrections(readme, address, images);
+    const pieces = corrected ?? removals(readme, address, images);
+    const onChange = (isChosen) => (isChosen ? repair.change(address, pieces) : repair.keep(address));
+    return el("li", {}, address, pieces && tickBox(corrected ? t.correct : t.remove, onChange, address));
   });
   const box = details(
     t.others(addresses.length),

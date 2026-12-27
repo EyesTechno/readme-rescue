@@ -82,8 +82,8 @@ function readmeStep(heading, text, result, { path }, links) {
 }
 
 // For who wants the original design, or no workflow. Null if no other server draws these cards.
-function otherServer({ readme }, broken, removed, links) {
-  const result = move(readme, broken, removed);
+function otherServer({ readme }, broken, others, links) {
+  const result = move(readme, broken, others);
   if (!result.cards.length) return null;
   const left = broken.length - result.cards.length;
   return details(
@@ -96,10 +96,11 @@ function otherServer({ readme }, broken, removed, links) {
   );
 }
 
-// "now" is the text of the workflow in the repository, or null. "removed" has the pieces of the README to take out.
-export function steps(profile, broken, now, removed) {
+// "now" is the text of the workflow in the repository, or null. "others" has the pieces of the README to change
+// that are not cards.
+export function steps(profile, broken, now, others) {
   const links = linksOf(profile);
-  const result = plan(profile, broken, now, removed);
+  const result = plan(profile, broken, now, others);
   const section = el(
     "section",
     {},
@@ -107,16 +108,16 @@ export function steps(profile, broken, now, removed) {
     paragraph(t.yours(profile.owner), { className: "soft" }),
   );
   if (!broken.length) {
-    section.append(readmeStep(t.change, t.removeText, result, profile, links));
+    section.append(readmeStep(t.change, t.onlyOthers, result, profile, links));
     return section;
   }
   const { box, opener } = workflowStep(result, now, links);
-  const readmeText = removed.length ? t.threeRemove : t.threeText;
+  const readmeText = others.length ? t.threeOthers : t.threeText;
   const parts = [
     box,
     picturesStep(profile, result.list, opener),
     readmeStep("3. " + t.change, readmeText, result, profile, links),
-    otherServer(profile, broken, removed, links),
+    otherServer(profile, broken, others, links),
   ];
   section.append(...parts.filter(Boolean));
   return section;

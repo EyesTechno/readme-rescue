@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { workflow } from "../src/workflow.js";
-import { README, STATS, fakeGitHub } from "./fake-github.js";
+import { FLASK, README, STATS, fakeGitHub } from "./fake-github.js";
 
 const STATS_LINE = "profile-cards/stats.svg: stats?show_icons=true&theme=dark";
 const LANGUAGES_LINE = "profile-cards/top-langs.svg: top-langs?username=hubot&layout=spiral";
@@ -224,6 +224,15 @@ test("removes a broken image when there are no cards to repair", async ({ page }
   await expect(page.getByRole("heading", { name: "Change the README" })).toBeVisible();
   expect(await download(page)).toBe("# Hi\n\n<p>\n  text\n</p>\n");
   await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
+});
+
+test("offers the address where a broken image is now, in place of taking it out", async ({ page }) => {
+  await page.goto("/?user=flask");
+  await expect(page.getByLabel("Remove it from the README")).toHaveCount(0);
+  await page.getByLabel("Use the address where it is now").check();
+  await expect(page.getByText("Only the images you chose change.")).toBeVisible();
+  const moved = FLASK.replaceAll("pocoo_flask", "palletsprojects_flask");
+  expect(await download(page)).toBe(`# Hi\n\n![](${moved})\n`);
 });
 
 test("finds a broken image that is on GitHub", async ({ page }) => {
