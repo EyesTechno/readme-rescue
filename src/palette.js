@@ -27,8 +27,8 @@ const TRANSPARENT = "0000";
 const TEXT_CONTRAST = 4.5;
 const DRAWING_CONTRAST = 3;
 
-// "35,4158d0,c850c0" is a gradient: the angle and its colours. Some people write a colour in the place of the angle, and
-// the original cards do not turn the gradient then, nor show that colour.
+// "35,4158d0,c850c0" is a gradient: the angle and its colours. Some people write a colour in the place of the angle.
+// Then the original cards do not turn the gradient, nor show that colour.
 export function background(text) {
   const [first, ...stops] = (text ?? "").split(",");
   const isAngle = /^-?\d+(\.\d+)?$/.test(first);

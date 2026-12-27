@@ -38,6 +38,27 @@ const toRow = (one) => ({
   commits: `${full(one.commits)} ${one.commits === 1 ? "commit" : "commits"}`,
 });
 
+// The columns are as wide as their widest text.
+function drawRows(rows, first, line) {
+  const columnOf = (key) =>
+    widest(
+      rows.map((row) => row[key]),
+      13,
+    );
+  const starX = RIGHT - columnOf("stars") - 22;
+  const commitsX = starX - GAP;
+  const nameRoom = commitsX - columnOf("commits") - GAP - MARGIN;
+  return rows.flatMap((row, i) => {
+    const y = first + i * line;
+    return [
+      text("text", MARGIN, y, 14, fit(row.name, 14, nameRoom, true), { bold: true }),
+      text("text", commitsX, y, 13, row.commits, { anchor: "end" }),
+      icon("star", starX, y - 12.5),
+      text("text", RIGHT, y, 13, row.stars, { anchor: "end" }),
+    ];
+  });
+}
+
 export default {
   id: "contributed",
   name: "Top contributed repositories",
@@ -67,30 +88,11 @@ export default {
       ? "No commits in public repositories yet"
       : "No commits in repositories of other people in the last year";
 
-    // The columns are as wide as their widest text.
-    const columnOf = (key) =>
-      widest(
-        rows.map((row) => row[key]),
-        13,
-      );
-    const starX = RIGHT - columnOf("stars") - 22;
-    const commitsX = starX - GAP;
-    const nameRoom = commitsX - columnOf("commits") - GAP - MARGIN;
-
     const titled = hasTitle(options);
     const first = titled ? 66 : 36;
     const line = number(options.line_height, 28, 18, 60);
-    const body = titled ? [titleLine(title, WIDTH)] : [];
-    rows.forEach((row, i) => {
-      const y = first + i * line;
-      body.push(
-        text("text", MARGIN, y, 14, fit(row.name, 14, nameRoom, true), { bold: true }),
-        text("text", commitsX, y, 13, row.commits, { anchor: "end" }),
-        icon("star", starX, y - 12.5),
-        text("text", RIGHT, y, 13, row.stars, { anchor: "end" }),
-      );
-    });
-    if (!rows.length) body.push(text("text", MARGIN, first, 14, none));
+    const body = rows.length ? drawRows(rows, first, line) : [text("text", MARGIN, first, 14, none)];
+    if (titled) body.unshift(titleLine(title, WIDTH));
 
     return frame({
       width: WIDTH,
