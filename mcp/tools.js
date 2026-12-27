@@ -189,6 +189,17 @@ function limitContent(files, most) {
 
 const describeChange = ({ removed, added }) => short(added === undefined ? `- ${removed}` : `+ ${added}`, LONGEST_LINE);
 
+const describeReadme = (path, { readme, changes }) => ({
+  path,
+  characters: readme.length,
+  content: readme,
+  changes: cut(changedLines(changes).map(describeChange), MOST_ITEMS),
+});
+
+const readmeStep = (path, place) =>
+  `Replace ${path} in ${place} with the content of "readme". ` +
+  'Everything that is not in "changes" is the same, byte for byte.';
+
 export async function repairReadme(session, input) {
   const { profile, seen } = await look(session, input);
   const { owner, readme, path, repository } = profile;
@@ -210,27 +221,16 @@ export async function repairReadme(session, input) {
       : await repairWithWorkflow(session, profile, place, broken, pieces);
   if (!result.changes.length) return nothing(notes);
 
-  const newReadme = {
-    path,
-    characters: result.readme.length,
-    content: result.readme,
-    changes: cut(changedLines(result.changes).map(describeChange), MOST_ITEMS),
-  };
-  const { limited, notes: limitNotes } = limitContent([workflow, newReadme], input.max_characters);
+  const files = [workflow, describeReadme(path, result)];
+  const { limited, notes: limitNotes } = limitContent(files, input.max_characters);
   const cardsSaid = new Set(broken.flatMap((one) => notesOf(one, owner)));
+  const allNotes = [t.yours(owner), "Nothing has been changed on GitHub.", ...notes, ...limitNotes, ...cardsSaid];
   return {
     owner,
     summary,
-    steps: [
-      ...steps,
-      `Replace ${path} in ${place} with the content of "readme". ` +
-        'Everything that is not in "changes" is the same, byte for byte.',
-    ],
+    steps: [...steps, readmeStep(path, place)],
     workflow: limited[0],
     readme: limited[1],
-    notes: [t.yours(owner), "Nothing has been changed on GitHub.", ...notes, ...limitNotes, ...cardsSaid].slice(
-      0,
-      MOST_ITEMS,
-    ),
+    notes: allNotes.slice(0, MOST_ITEMS),
   };
 }

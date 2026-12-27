@@ -105,6 +105,22 @@ function drawRing(x, y, { percent, level, top }, t) {
   ];
 }
 
+// The size of the card and where its rows go: "first" is the height of the first one, and "line" is between two.
+function measureCard(options, rowCount) {
+  const hasRing = !yes(options.hide_rank);
+  const titled = hasTitle(options);
+  const [usualWidth, leastWidth] = hasRing ? [450, 340] : [320, 280];
+  const wide = Math.round(number(options.card_width, usualWidth, leastWidth, 1200));
+  const first = titled ? 66 : 36;
+  const line = number(options.line_height, 25, 18, 60);
+  const ringHeight = titled ? 150 : 120;
+  const height = Math.round(Math.max(first + rowCount * line + 4, hasRing ? ringHeight : 0));
+  return { hasRing, titled, wide, height, first, line };
+}
+
+// The numbers as a sentence, for those who do not see the picture.
+const describeRow = ({ label, value }, t) => `${label}: ${typeof value === "string" ? t.point(value) : t.full(value)}`;
+
 export default {
   id: "stats",
   name: "Stats",
@@ -157,15 +173,7 @@ export default {
     const isPercentile = options.rank_icon === "percentile";
     const top = isPercentile ? t.point(`${Math.max(0.1, percent).toFixed(1)}%`) : null;
 
-    const hasRing = !yes(options.hide_rank);
-    const [usualWidth, leastWidth] = hasRing ? [450, 340] : [320, 280];
-    const wide = Math.round(number(options.card_width, usualWidth, leastWidth, 1200));
-    const titled = hasTitle(options);
-    const first = titled ? 66 : 36;
-    const line = number(options.line_height, 25, 18, 60);
-    const ringHeight = titled ? 150 : 120;
-    const height = Math.round(Math.max(first + rows.length * line + 4, hasRing ? ringHeight : 0));
-
+    const { hasRing, titled, wide, height, first, line } = measureCard(options, rows.length);
     const title = options.custom_title || t("{name}'s GitHub stats", { name: owner(user) });
     const look = {
       right: wide - (hasRing ? RING_ROOM : MARGIN),
@@ -177,9 +185,7 @@ export default {
     if (titled) body.unshift(titleLine(title, wide));
     if (hasRing) body.push(...drawRing(wide - 72, height / 2 + (titled ? 10 : 0), { percent, level, top }, t));
 
-    const said = rows.map(
-      ({ label, value }) => `${label}: ${typeof value === "string" ? t.point(value) : t.full(value)}`,
-    );
+    const said = rows.map((row) => describeRow(row, t));
     if (hasRing) said.push(t("Rank: {rank}", { rank: isPercentile ? `top ${top}` : level }));
     return frame({
       width: wide,
