@@ -257,6 +257,16 @@ test("the quick way takes out the last slash of an activity graph, because the n
     `![](https://${LIVE["activity-graph"]}/graph?username=octocat&theme=github)`,
   );
 });
+test("the quick way writes the spaces so that GitHub can read them, also in a server that is alive", () => {
+  const alive = `https://${LIVE.stats}/api?username=octocat`;
+  const text = `<img src="${S}&custom_title=My own stats"> <img src="${alive}&custom_title=My stats"> ![](${alive})`;
+  const { readme, cards: changed } = move(text, find(text));
+  assert.equal(
+    readme,
+    `<img src="${alive}&custom_title=My%20own%20stats"> <img src="${alive}&custom_title=My%20stats"> ![](${alive})`,
+  );
+  assert.equal(changed.length, 2);
+});
 test("the quick way only goes to addresses that the page knows", () => {
   const paths = {
     stats: "/api",

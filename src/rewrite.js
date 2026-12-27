@@ -1,4 +1,5 @@
 // Finds the known cards in a README and puts the address of a new image in the place of the broken ones.
+import { encodeSpaces } from "./address.js";
 import { edit } from "./edit.js";
 import { findImages, hideCode } from "./images.js";
 import { LIVE } from "./live.js";
@@ -102,7 +103,7 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
 
 // The address of a card in the server that is alive, and with its new user if it has one.
 function liveAddress(address, { service, user, renamed }) {
-  const moved = address
+  const moved = encodeSpaces(address)
     .replace(/^https?:\/\/[^/?#]+/i, () => "https://" + LIVE[service.id])
     // The new server of the activity graph has nothing at "/graph/".
     .replace(/^([^?#]+\/graph)\/(?=[?#])/, "$1");
@@ -110,10 +111,14 @@ function liveAddress(address, { service, user, renamed }) {
   return moved.replace(new RegExp(`([?&;]${service.user}=)[^&]*`), (all, before) => before + user);
 }
 
-// The other way: the same cards from another server. Only the server changes, and the user if it was asked for.
-// A card that already uses it is left alone.
+// A card that already uses the server that is alive has nothing to change, but for its spaces.
+const canMove = ({ service, url }) =>
+  LIVE[service.id] && (LIVE[service.id] !== new URL(url).hostname || encodeSpaces(url) !== url);
+
+// The other way: the same cards from another server. Only the server changes, the spaces that GitHub cannot read, and
+// the user if it was asked for.
 export function move(readme, found, remove = []) {
-  const cards = found.filter(({ service, url }) => LIVE[service.id] && LIVE[service.id] !== new URL(url).hostname);
+  const cards = found.filter(canMove);
   const edits = cards.map((one) => {
     const { start, end } = one;
     return { start, end, text: liveAddress(readme.slice(start, end), one) };
