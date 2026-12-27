@@ -95,7 +95,7 @@ Both take a username. They also take the text of a README that is not on GitHub 
 - It only asks `api.github.com` and the servers where GitHub has the images, and only offers cards that the version in the workflow can draw.
 - GitHub allows 60 requests per hour without a token, and a call uses from 2 to 5, or more if the cards are about other accounts. At the limit, it says when to try again. To have more, put a token without any permission in the variable `README_RESCUE_TOKEN`. It reads no other token, and never shows it.
 - A README is written by someone else, and its text can try to give orders to the client that reads it. The results are data: look at the changes before you save them.
-- The page draws each image to know if it works. The server only looks at what the proxy answers, so a damaged picture counts as working.
+- The page draws each image to know if it works. The server only looks at what the proxy answers, so a damaged picture counts as working. But it can read two things that the page cannot: if a server is only busy, and if a badge says that it was not found or is retired.
 
 ## What it does not do
 

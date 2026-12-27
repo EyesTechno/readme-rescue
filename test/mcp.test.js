@@ -109,6 +109,15 @@ test("says that a card is broken if it only shows an error", async (t) => {
   assert.deepEqual([one.state, one.notes], ["broken", ["Visitors see an error here, not the card."]]);
 });
 
+test("says that a badge is broken if it only says that there is no badge", async (t) => {
+  const { check } = await start(t);
+  const { other_broken_images: images } = await check("badges");
+  assert.deepEqual(
+    images.shown.map(({ address }) => address),
+    ["https://a.b/no-badge", "https://a.b/old-badge"],
+  );
+});
+
 test("also looks at the images that are on GitHub", async (t) => {
   const { check } = await start(t);
   const { other_broken_images: images } = await check("hosted");
