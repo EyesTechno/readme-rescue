@@ -77,7 +77,7 @@ function balanced(address) {
 
 // ![alt](address)
 function* inMarkdown(text) {
-  for (const match of text.matchAll(/\]\([ \t]*(?:\r?\n[ \t]*)?<?(?=https?:\/\/)/gi)) {
+  for (const match of text.matchAll(/\]\([ \t]*(?:\r?\n[ \t]*)?<?(?=[^\s<>)])/g)) {
     const bracket = opening(text, match.index);
     const isImage = bracket > 0 && text[bracket - 1] === "!" && text[bracket - 2] !== "\\";
     if (!isImage) continue;
@@ -104,6 +104,8 @@ function* inHtml(text) {
       }
       // In "srcset", GitHub cuts an address at its first comma, but it is only one for the browser.
       for (const part of value.matchAll(/\S+/g)) {
+        // The size that goes after an address: "2x" or "600w".
+        if (/^[\d.]+[xw],?$/.test(part[0])) continue;
         yield { start: start + part.index, raw: part[0].replace(/,$/, ""), seen: part[0].split(",")[0] };
       }
     }
@@ -122,12 +124,13 @@ function* inDefinitions(text) {
   }
 }
 
-// Each image is { start, end, url }, with "seen" if GitHub asks for another address.
+// Each image is { start, end, url }, with "seen" if GitHub asks for another address. The "url" of a file of the
+// repository is its path.
 export function findImages(readme) {
   const text = hideCode(readme);
   const found = new Map();
   for (const { start, raw, seen = raw, isMarkdown } of [...inMarkdown(text), ...inHtml(text), ...inDefinitions(text)]) {
-    if (!/^https?:\/\//i.test(raw)) continue;
+    if (!raw) continue;
     const image = { start, end: start + raw.length, url: readEntities(isMarkdown ? readEscapes(raw) : raw) };
     if (seen !== raw) image.seen = readEntities(seen);
     found.set(start, image);

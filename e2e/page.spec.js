@@ -233,6 +233,13 @@ test("finds a broken image that is on GitHub", async ({ page }) => {
   expect(await download(page)).toBe("# Hi\n\n");
 });
 
+test("finds a broken image that is a file of the repository", async ({ page }) => {
+  await page.goto("/?user=files");
+  await expect(page.getByText("1 other image is broken too")).toBeVisible();
+  await page.getByLabel("Remove it from the README").check();
+  expect(await download(page)).toBe('# Hi\n\n<img src="img/here.svg">\n\n');
+});
+
 test("goes to the steps", async ({ page }) => {
   await page.goto("/?user=octocat");
   await page.getByRole("link", { name: "Repair them in 3 steps" }).click();
