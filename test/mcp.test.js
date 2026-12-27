@@ -114,7 +114,7 @@ test("says that a badge is broken if it only says that there is no badge", async
   const { other_broken_images: images } = await check("badges");
   assert.deepEqual(
     images.shown.map(({ address }) => address),
-    ["https://a.b/no-badge", "https://a.b/old-badge"],
+    ["https://a.b/no-badge", "https://a.b/no-package", "https://a.b/old-badge"],
   );
 });
 

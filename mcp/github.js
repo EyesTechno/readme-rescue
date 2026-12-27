@@ -52,9 +52,10 @@ export function tags(html) {
 }
 
 const SVG = /<svg(?:\s[^>]*)?>/;
-// The names of the badges that only say that there is no badge: two of shields.io, and the one of Go Report Card, which
-// has closed. Not any "retired": a project can say that of itself.
-const NO_BADGE = /\saria-label="(?:404: badge not found|[^"]*: retired badge|go report: retired)"/;
+// The names of the badges that only say that there is nothing to show. From shields.io, "404: badge not found",
+// "downloads: not found" or "stars: retired badge", and the one of Go Report Card, which has closed. Not any "retired":
+// a project can say that of itself.
+const NO_BADGE = /\saria-label="(?:[^"]*: (?:[a-z ]+ )?not found|[^"]*: retired badge|go report: retired)"/;
 
 // Whether the body of an image has something to draw, and if it is an error. It reads only what it needs.
 async function readState(answer, isSvg) {
