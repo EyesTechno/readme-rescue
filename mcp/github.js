@@ -67,14 +67,27 @@ async function readState(answer, isSvg) {
   return isErrorSize(read("width"), read("height")) ? "error" : "works";
 }
 
+// GitHub sends whoever asks for a file to the server that has it, and first to the new name of a repository.
+const GITHUB = /^https:\/\/(?:github\.com|[a-z-]+\.githubusercontent\.com)\//;
+const MOST_REDIRECTS = 4;
+
+// The answer for an image, following GitHub but never to the server of somebody else.
+async function askImage(address, signal) {
+  let next = address;
+  for (let redirects = 0; redirects <= MOST_REDIRECTS && GITHUB.test(next); redirects++) {
+    const answer = await fetch(next, { headers: { Accept: "image/*" }, redirect: "manual", signal });
+    const target = answer.headers.get("location");
+    if (!target) return answer;
+    await answer.body?.cancel();
+    next = new URL(target, next).href;
+  }
+  throw new Error(`GitHub sends to ${next}`);
+}
+
 // The same as the image of a browser, as far as it can be known without drawing it.
 async function checkImage(address, signal) {
   try {
-    const answer = await fetch(address, {
-      headers: { Accept: "image/*" },
-      redirect: "error",
-      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
-    });
+    const answer = await askImage(address, AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]));
     if (answer.status === 429) return "unsure";
     if (answer.status === 504) return "late";
     const type = answer.headers.get("content-type") ?? "";

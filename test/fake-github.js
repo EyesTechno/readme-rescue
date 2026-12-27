@@ -32,6 +32,7 @@ const READMES = {
   huge: "a".repeat(200001),
   slow: "![](https://example.com/slow.svg)",
   hosted: `![](${FILES}/output/snake.svg)\n\n![](${FILES}/main/large.gif)`,
+  files: "![](here.png)\n\n![](gone.png)\n\n![](elsewhere.png)",
   failing: "![](https://github-readme-stats-failing.vercel.app/api?username=failing)",
   asleep: "![](https://github-readme-stats-asleep.vercel.app/api?username=asleep)",
 };
@@ -74,15 +75,24 @@ function answerFile(path) {
   return new Response("GIF89a", { headers: { "content-type": "application/octet-stream" } });
 }
 
+// GitHub sends whoever asks for a file to the server that has it. It never sends to the one of somebody else.
+function answerRedirect(path) {
+  const redirect = (location) => new Response(null, { status: 302, headers: { location } });
+  if (path === "/files/files/raw/main/here.png") return redirect(`${FILES}/main/large.gif`);
+  if (path === "/files/files/raw/main/elsewhere.png") return redirect("https://example.com/elsewhere.png");
+  return missing();
+}
+
 // The README as GitHub draws it: only its images matter here.
 function toHtml(readme) {
+  const files = Array.from(readme.matchAll(/\]\((\w+\.png)\)/g), ([, file]) => `<p><img src="${file}"></p>`);
   const addresses = Array.from(readme.replaceAll("&amp;", "&").matchAll(/https:[^\s")]+/g), ([address]) => address);
   const images = addresses.map((address) => {
     if (address.startsWith(FILES)) return `<p><img src="${address}" style="max-width: 100%;"></p>`;
     const original = address.replaceAll("&", "&amp;");
     return `<p><img src="${proxyOf(address)}" alt="a &gt; b" data-canonical-src="${original}" style="max-width: 100%;"></p>`;
   });
-  return images.join("\n");
+  return [...images, ...files].join("\n");
 }
 
 function answerReadme(user, accept) {
@@ -130,6 +140,7 @@ globalThis.fetch = async (address, options = {}) => {
   console.error(`ASKED ${JSON.stringify(asked)}`);
   if (url.hostname === "camo.githubusercontent.com") return answerImage(url.pathname, options.signal);
   if (url.hostname === "raw.githubusercontent.com") return answerFile(url.pathname);
+  if (url.hostname === "github.com") return answerRedirect(url.pathname);
   if (url.hostname === "api.github.com") return answerApi(url, options);
   throw new Error(`Nothing should ask ${url.hostname}`);
 };

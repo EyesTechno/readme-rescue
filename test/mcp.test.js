@@ -110,6 +110,14 @@ test("also looks at the images that are on GitHub", async (t) => {
   assert.deepEqual(images, { total: 1, shown: [{ address: snake, removable: true }] });
 });
 
+test("looks at the files of the repository, and does not follow GitHub to other servers", async (t) => {
+  const { asked, check } = await start(t);
+  const { other_broken_images: images, no_answer: unanswered } = await check("files");
+  assert.deepEqual(images, { total: 1, shown: [{ address: "gone.png", removable: true }] });
+  assert.equal(unanswered, 1);
+  assert.ok(asked().every(({ host }) => /(^|\.)github(usercontent)?\.com$/.test(host)));
+});
+
 test("gives the README with only the broken addresses changed, and the workflow", async (t) => {
   const { repair } = await start(t);
   const { readme, workflow, steps, notes } = await repair("octocat");

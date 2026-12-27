@@ -89,7 +89,7 @@ The same check and repair, for any MCP client. It needs [Node.js](https://nodejs
 | `check_profile_readme` | Which images of a profile are broken, and which card repairs each one |
 | `repair_profile_readme` | The README with only the broken addresses changed, the workflow, and what to do with them |
 
-Both take a username. They also take the text of a README that is not on GitHub yet: it goes to GitHub's API, which says how it would look and does not save it.
+Both take a username. They also take the text of a README that is not on GitHub yet: it goes to GitHub's API, which says how it would look and does not save it. The files of its own repository, such as `img/cat.png`, are not checked then, because nobody knows where they are.
 
 - It never writes to GitHub or to your computer. It gives the texts, and you save them.
 - It only asks `api.github.com` and the servers where GitHub has the images, and only offers cards that the version in the workflow can draw.
