@@ -4,7 +4,7 @@ import { heading } from "./svg.js";
 
 // Their colours, for the palette. Not all of them have icons.
 export const roles = {
-  background: { option: "bg_color" },
+  background: { option: "bg_color", isAngleOptional: true },
   border: { option: "border_color" },
   title: { option: "title_color", text: true },
   text: { option: "text_color", text: true },
