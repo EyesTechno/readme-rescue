@@ -97,6 +97,12 @@ test("does not say that a card is broken if its server did not answer in time", 
   assert.deepEqual([cards.shown[0].state, unanswered], ["unsure", 1]);
 });
 
+test("does not say that a card is broken if its server had too many visits", async (t) => {
+  const { check } = await start(t);
+  const { cards, no_answer: unanswered } = await check("crowded");
+  assert.deepEqual([cards.shown[0].state, unanswered], ["unsure", 1]);
+});
+
 test("says that a card is broken if it only shows an error", async (t) => {
   const { check } = await start(t);
   const [one] = (await check("failing")).cards.shown;

@@ -19,7 +19,10 @@ export default {
   found: (user, broken, all) =>
     `${broken} of ${all} known card${all === 1 ? "" : "s"} on ${user}'s profile ${broken === 1 ? "is" : "are"} broken.`,
   states: { broken: "Broken", works: "Works", unsure: "No answer" },
-  kept: { works: "It stays as it is.", unsure: "It took too long to answer, so it stays as it is. Check again later." },
+  kept: {
+    works: "It stays as it is.",
+    unsure: "Its server is too slow or too busy to answer, so it stays as it is. Check again later.",
+  },
   before: "Before",
   after: "After",
   nothing: "Visitors see no picture here.",

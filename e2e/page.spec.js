@@ -252,7 +252,7 @@ test("does not say that a card is broken if its server is only slow", async ({ p
   await page.goto("/?user=asleep");
   await expect(status(page)).toContainText("All good");
   await page.goto("/?user=silent");
-  await expect(card(page, "GitHub Readme Stats")).toContainText("It took too long to answer");
+  await expect(card(page, "GitHub Readme Stats")).toContainText("Its server is too slow or too busy to answer");
   await expect(page.getByRole("link", { name: "Create it on GitHub" })).toHaveCount(0);
 });
 

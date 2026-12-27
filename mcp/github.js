@@ -84,6 +84,16 @@ async function askImage(address, signal) {
   throw new Error(`GitHub sends to ${next}`);
 }
 
+// What GitHub's proxy says when the server of an image has too many visits, or takes the proxy for a robot. The status
+// of the proxy itself is 502, as for a server that is gone.
+const BUSY = "Invalid upstream response (429)";
+
+// The first piece of a body.
+async function readStart(answer) {
+  for await (const part of answer.body ?? []) return Buffer.from(part).toString();
+  return "";
+}
+
 // The same as the image of a browser, as far as it can be known without drawing it.
 async function checkImage(address, signal) {
   try {
@@ -93,8 +103,7 @@ async function checkImage(address, signal) {
     const type = answer.headers.get("content-type") ?? "";
     // GitHub gives no type to its largest files.
     if (!type.startsWith("image/") && type !== "application/octet-stream") {
-      await answer.body?.cancel();
-      return "broken";
+      return (await readStart(answer)).startsWith(BUSY) ? "unsure" : "broken";
     }
     return await readState(answer, type.startsWith("image/svg"));
   } catch {
