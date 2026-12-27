@@ -70,8 +70,10 @@ async function readState(answer, isSvg) {
   return isErrorSize(read("width"), read("height")) ? "error" : "works";
 }
 
-// GitHub sends whoever asks for a file to the server that has it, and first to the new name of a repository.
-const GITHUB = /^https:\/\/(?:github\.com|[a-z-]+\.githubusercontent\.com)\//;
+// GitHub sends whoever asks for a file to the server that has it, and first to the new name of a repository. The files
+// that people upload while they write are in its own storage at Amazon.
+const GITHUB =
+  /^https:\/\/(?:github\.com|[a-z-]+\.githubusercontent\.com|github-production-user-asset-\w+\.s3\.amazonaws\.com)\//;
 const MOST_REDIRECTS = 4;
 
 // The answer for an image, following GitHub but never to the server of somebody else.
