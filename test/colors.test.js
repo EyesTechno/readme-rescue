@@ -25,6 +25,9 @@ test("reads colours and refuses the rest", () => {
   assert.equal(background("35,fff,000").stops.length, 2);
   for (const bad of ["35,fff", "a,fff,000", "35,fff,<b>"]) assert.equal(background(bad), null);
 });
+test("a gradient with a colour in the place of its angle is not turned, as in the original", () => {
+  assert.deepEqual(background("00008b,4b0082,2e0854"), background("0,4b0082,2e0854"));
+});
 
 // How much a text has to stand out. With two backgrounds behind, no colour reaches 4.5 on both, and a gradient can
 // have both light and dark ends.

@@ -267,6 +267,13 @@ test("the quick way writes the spaces so that GitHub can read them, also in a se
   );
   assert.equal(changed.length, 2);
 });
+test("the quick way writes the angle of a gradient that has none, because the new server asks for it", () => {
+  const moved = (colors) => urls(move(`![](${S}&bg_color=${colors})`, find(`![](${S}&bg_color=${colors})`)).readme)[0];
+  const alive = `https://${LIVE.stats}/api?username=octocat&bg_color=`;
+  assert.equal(moved("00008b,4b0082,2e0854"), `${alive}0,4b0082,2e0854`);
+  assert.equal(moved("00008b%2C4b0082%2C2e0854"), `${alive}0%2C4b0082%2C2e0854`);
+  for (const colors of ["35,4158d0,c850c0", "00008b", "00008b,4b0082"]) assert.equal(moved(colors), alive + colors);
+});
 test("the quick way only goes to addresses that the page knows", () => {
   const paths = {
     stats: "/api",
