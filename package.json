@@ -1,6 +1,6 @@
 {
   "name": "readme-rescue",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Brings back the broken cards on a GitHub profile README",
   "license": "MIT",
   "private": true,
