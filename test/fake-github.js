@@ -6,6 +6,8 @@ const STATS = "https://github-readme-stats.vercel.app/api";
 const STREAK = "https://streak-stats.demolab.com/?user=octocat";
 const LOGO = "https://example.com/logo.svg";
 const FILES = "https://raw.githubusercontent.com/hosted/hosted";
+const UPLOADED = "https://github.com/user-attachments/assets/cat";
+const STORAGE = "github-production-user-asset-1a2b3c.s3.amazonaws.com";
 
 export const README = [
   "# Hi 👋",
@@ -33,6 +35,7 @@ const READMES = {
   slow: "![](https://example.com/slow.svg)",
   hosted: `![](${FILES}/output/snake.svg)\n\n![](${FILES}/main/large.gif)`,
   files: "![](here.png)\n\n![](gone.png)\n\n![](elsewhere.png)",
+  uploaded: `![](${UPLOADED})`,
   failing: "![](https://github-readme-stats-failing.vercel.app/api?username=failing)",
   badges: "![](https://a.b/no-badge) ![](https://a.b/old-badge) ![](https://a.b/good-badge)",
   crowded: "![](https://github-readme-stats-busy.vercel.app/api?username=crowded)",
@@ -85,6 +88,7 @@ function answerFile(path) {
 function answerRedirect(path) {
   const redirect = (location) => new Response(null, { status: 302, headers: { location } });
   if (path === "/files/files/raw/main/here.png") return redirect(`${FILES}/main/large.gif`);
+  if (UPLOADED.endsWith(path)) return redirect(`https://${STORAGE}/cat.png`);
   if (path === "/files/files/raw/main/elsewhere.png") return redirect("https://example.com/elsewhere.png");
   return missing();
 }
@@ -94,7 +98,8 @@ function toHtml(readme) {
   const files = Array.from(readme.matchAll(/\]\((\w+\.png)\)/g), ([, file]) => `<p><img src="${file}"></p>`);
   const addresses = Array.from(readme.replaceAll("&amp;", "&").matchAll(/https:[^\s")]+/g), ([address]) => address);
   const images = addresses.map((address) => {
-    if (address.startsWith(FILES)) return `<p><img src="${address}" style="max-width: 100%;"></p>`;
+    const isHosted = address.startsWith(FILES) || address === UPLOADED;
+    if (isHosted) return `<p><img src="${address}" style="max-width: 100%;"></p>`;
     const original = address.replaceAll("&", "&amp;");
     return `<p><img src="${proxyOf(address)}" alt="a &gt; b" data-canonical-src="${original}" style="max-width: 100%;"></p>`;
   });
@@ -147,6 +152,7 @@ globalThis.fetch = async (address, options = {}) => {
   if (url.hostname === "camo.githubusercontent.com") return answerImage(url.pathname, options.signal);
   if (url.hostname === "raw.githubusercontent.com") return answerFile(url.pathname);
   if (url.hostname === "github.com") return answerRedirect(url.pathname);
+  if (url.hostname === STORAGE) return new Response("PNG", { headers: { "content-type": "image/png" } });
   if (url.hostname === "api.github.com") return answerApi(url, options);
   throw new Error(`Nothing should ask ${url.hostname}`);
 };

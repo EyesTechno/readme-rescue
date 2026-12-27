@@ -133,6 +133,12 @@ test("looks at the files of the repository, and does not follow GitHub to other 
   assert.ok(asked().every(({ host }) => /(^|\.)github(usercontent)?\.com$/.test(host)));
 });
 
+test("looks at the pictures that people upload to GitHub", async (t) => {
+  const { check } = await start(t);
+  const { other_broken_images: images, no_answer: unanswered } = await check("uploaded");
+  assert.deepEqual([images.total, unanswered], [0, 0]);
+});
+
 test("gives the README with only the broken addresses changed, and the workflow", async (t) => {
   const { repair } = await start(t);
   const { readme, workflow, steps, notes } = await repair("octocat");
