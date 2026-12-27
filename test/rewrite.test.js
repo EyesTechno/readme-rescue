@@ -154,6 +154,10 @@ test("a name written with @ is the same name, also for the server that is alive"
   const live = `https://${LIVE.stats}/api?username=`;
   assert.equal(move(text, find(text)).readme, `![](${live}OctoCat&theme=dark) ![](${live}hubot)`);
 });
+test("knows a card with two slashes after its server", () => {
+  const [card] = find(`![](${LANGUAGES.replace(".app/", ".app//")})`);
+  assert.equal(card?.service.id, "top-langs");
+});
 test("an address without a user is not touched", () =>
   assert.deepEqual(find("![](https://github-readme-stats.vercel.app/api?theme=dark)"), []));
 
