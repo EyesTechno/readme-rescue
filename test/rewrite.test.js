@@ -246,6 +246,13 @@ test("the quick way changes only the server", () => {
   );
   assert.equal(changed.length, 2);
 });
+test("the quick way takes out the last slash of an activity graph, because the new server has nothing there", () => {
+  const text = "![](https://activity-graph.herokuapp.com/graph/?username=octocat&theme=github)";
+  assert.equal(
+    move(text, find(text)).readme,
+    `![](https://${LIVE["activity-graph"]}/graph?username=octocat&theme=github)`,
+  );
+});
 test("the quick way only goes to addresses that the page knows", () => {
   const paths = {
     stats: "/api",

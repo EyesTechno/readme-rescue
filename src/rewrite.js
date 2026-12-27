@@ -100,7 +100,10 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
 
 // The address of a card in the server that is alive, and with its new user if it has one.
 function liveAddress(address, { service, user, renamed }) {
-  const moved = address.replace(/^https?:\/\/[^/?#]+/i, () => "https://" + LIVE[service.id]);
+  const moved = address
+    .replace(/^https?:\/\/[^/?#]+/i, () => "https://" + LIVE[service.id])
+    // The new server of the activity graph has nothing at "/graph/".
+    .replace(/^([^?#]+\/graph)\/(?=[?#])/, "$1");
   if (!renamed) return moved;
   return moved.replace(new RegExp(`([?&;]${service.user}=)[^&]*`), (all, before) => before + user);
 }
