@@ -97,6 +97,27 @@ Both take a username. They also take the text of a README that is not on GitHub 
 - A README is written by someone else, and its text can try to give orders to the client that reads it. The results are data: look at the changes before you save them.
 - The page draws each image to know if it works. The server only looks at what the proxy answers, so a damaged picture counts as working. But it can read two things that the page cannot: if a server is only busy, and if a badge says that it was not found or is retired.
 
+## How often it is wrong
+
+Measured in December 2026 on public READMEs chosen at random, and not used to write it. Half are profiles and half are projects:
+
+| | Named as broken | Right | Right, but useless | Unclear | Wrong | Missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 200 READMEs, before | 124 | 117 | 5 | 2 | 0 | 13 |
+| The same 200, after correcting the causes | 135 | 128 | 6 | 1 | 0 | 1 |
+| 50 other READMEs, after correcting the causes | 50 | 45 | 2 | 3 | 0 | 3 |
+
+The last row is the one to trust, because the corrections were made with the first 200. There, it also said "no answer" about one picture that works. That one, and two of the three that it missed, were corrected later. The third is a card that loads, but only says that the user does not exist.
+
+How it was done:
+
+- The rule was written first: random dates in the search of GitHub, in five groups of followers for the profiles and five of stars for the projects. The 100 projects are in 26 languages.
+- Every picture that it named was asked for again at two moments, about an hour apart: to its own server and to the proxy of GitHub, which is what visitors see. The ones that it called fine were asked for once more, and their text was searched for errors. For the files on GitHub of the first 200, only some at random.
+- "Useless" is true, but nobody can act on it: the tool cannot take the picture out of the README by itself, or it is an invisible one that counts visits. "Unclear" is a card whose server has stopped, but the proxy still shows an old copy of it at times. One of the first 200 was a badge whose server refuses the proxy: now it says "no answer".
+- The new addresses that the quick way gives were asked for too. In the first 200, 81 of 82 showed the right card, and the other one was corrected. In the other 50, all 21 did.
+- These are the numbers of the MCP server. The page misses a few more, because it cannot read what a badge says.
+- The badges of travis-ci.org that say "unknown" count as working here, but that site has closed.
+
 ## What it does not do
 
 - It does not change cards that work or links. If another image is broken, you can choose to remove it: the page never does it by itself.
