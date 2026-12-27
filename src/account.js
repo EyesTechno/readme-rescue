@@ -15,7 +15,8 @@ const USER = `query($login: String!) { user(login: $login) {
 // stargazerCount, because the token cannot read the list of stargazers.
 const REPOSITORIES = `query($login: String!, $after: String) { user(login: $login) {
   repositories(
-    first: 100, after: $after, ownerAffiliations: OWNER, privacy: PUBLIC, orderBy: { field: STARGAZERS, direction: DESC }
+    first: 100, after: $after, ownerAffiliations: OWNER, privacy: PUBLIC,
+    orderBy: { field: STARGAZERS, direction: DESC }
   ) {
     pageInfo { hasNextPage endCursor }
     nodes {
@@ -204,8 +205,7 @@ export function account(graphql, login, web) {
   };
 
   // The account goes first, so a user that does not exist gets a clear error. A repository can also be of an
-  // organization,
-  // and WakaTime has its own users, so they go alone.
+  // organization, and WakaTime has its own users, so they go alone.
   const isAlone = (need) => need.startsWith("repository:") || need === "wakatime";
   return async (needs) => {
     const all = needs.length && needs.every(isAlone) ? {} : { user: await read("user") };

@@ -23,6 +23,18 @@ function describeMissing(missing, files) {
   return missing.length < files.length ? t.missingSome(missing.join(", ")) : t.notYet;
 }
 
+// Calls "done" each time that the visitor comes back to this page, while "element" is in it.
+function onReturn(element, done) {
+  function onChange() {
+    if (!element.isConnected) {
+      document.removeEventListener("visibilitychange", onChange);
+      return;
+    }
+    if (!document.hidden) done();
+  }
+  document.addEventListener("visibilitychange", onChange);
+}
+
 // The button to look for the pictures of a list of cards, and the answer. "opener" is the button that takes to GitHub.
 // Without it, there is nothing to do there and it looks for them now.
 export function waitForPictures(profile, list, opener) {
@@ -50,20 +62,14 @@ export function waitForPictures(profile, list, opener) {
     isAsking = false;
   }
 
-  function onReturn() {
-    if (!button.isConnected) {
-      document.removeEventListener("visibilitychange", onReturn);
-      return;
-    }
-    const isTime = Date.now() - lastAsked > BETWEEN;
-    if (!document.hidden && isOpened && !isReady && isTime) ask();
-  }
-
   button.addEventListener("click", ask);
   opener?.addEventListener("click", () => {
     isOpened = true;
   });
-  document.addEventListener("visibilitychange", onReturn);
+  onReturn(button, () => {
+    const isTime = Date.now() - lastAsked > BETWEEN;
+    if (isOpened && !isReady && isTime) ask();
+  });
   if (!opener) ask();
   return { button, answer };
 }

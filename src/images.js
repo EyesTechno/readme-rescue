@@ -90,6 +90,16 @@ function* inMarkdown(text) {
 const IMAGE_TAG = new RegExp(`<(?:img|source)\\b${TAG_END}`, "gi");
 const ADDRESS_ATTRIBUTE = /\s(src|srcset)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/gi;
 
+// "address 2x, address 600w", from "start". GitHub cuts an address at its first comma, but it is only one for the
+// browser.
+function* inSrcset(value, start) {
+  for (const part of value.matchAll(/\S+/g)) {
+    const isSize = /^[\d.]+[xw],?$/.test(part[0]);
+    if (isSize) continue;
+    yield { start: start + part.index, raw: part[0].replace(/,$/, ""), seen: part[0].split(",")[0] };
+  }
+}
+
 // <img src="address"> and <source srcset="address 2x">
 function* inHtml(text) {
   for (const tag of text.matchAll(IMAGE_TAG)) {
@@ -100,13 +110,8 @@ function* inHtml(text) {
       const start = tag.index + attribute.index + all.length - written.length + (isQuoted ? 1 : 0);
       if (name.toLowerCase() === "src") {
         yield { start: start + value.length - value.trimStart().length, raw: value.trim() };
-        continue;
-      }
-      // In "srcset", GitHub cuts an address at its first comma, but it is only one for the browser.
-      for (const part of value.matchAll(/\S+/g)) {
-        // The size that goes after an address: "2x" or "600w".
-        if (/^[\d.]+[xw],?$/.test(part[0])) continue;
-        yield { start: start + part.index, raw: part[0].replace(/,$/, ""), seen: part[0].split(",")[0] };
+      } else {
+        yield* inSrcset(value, start);
       }
     }
   }

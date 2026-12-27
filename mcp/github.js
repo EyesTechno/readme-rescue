@@ -143,54 +143,70 @@ function createCache() {
   };
 }
 
-// Returns a function that asks for a path. After a limit nothing is asked until it ends. "variable" is the name of
-// the one with the token.
+// In the functions below, "variable" is the name of the one with the token.
+
+function limitError(until, { token, variable }) {
+  const time = new Date(until).toISOString();
+  const seconds = Math.ceil((until - Date.now()) / 1000);
+  const advice = token
+    ? ""
+    : " Without a token, GitHub allows 60 requests per hour. " +
+      `Whoever runs this server can set ${variable} to have more.`;
+  return new Error(`${t.limit(time)} That is in ${seconds} seconds, and asking before does not help.${advice}`);
+}
+
+// Any other error.
+function errorFor(status, variable) {
+  if (status === 404) return Object.assign(new Error(t.missing), { missing: true });
+  if (status === 401) {
+    return new Error(`GitHub did not accept the token in ${variable}. Change it, or take it out to ask without one.`);
+  }
+  return new Error(`GitHub returned an error (${status}). Try again later.`);
+}
+
+// With "body", it is sent as JSON.
+async function request(path, { token, accept, signal, body }) {
+  const headers = { Accept: accept, "User-Agent": "readme-rescue" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body) headers["Content-Type"] = "application/json";
+  try {
+    return await fetch(API + path, {
+      headers,
+      signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+    });
+  } catch {
+    throw new Error(
+      signal.aborted ? "The call was cancelled." : "Could not reach GitHub. Check the connection and try again.",
+    );
+  }
+}
+
+// Returns a function that asks for a path. After a limit nothing is asked until it ends.
 function createClient(token, variable) {
   let limitedUntil = 0;
-
-  function limitError() {
-    const time = new Date(limitedUntil).toISOString();
-    const seconds = Math.ceil((limitedUntil - Date.now()) / 1000);
-    const advice = token
-      ? ""
-      : " Without a token, GitHub allows 60 requests per hour. " +
-        `Whoever runs this server can set ${variable} to have more.`;
-    return new Error(`${t.limit(time)} That is in ${seconds} seconds, and asking before does not help.${advice}`);
-  }
-
-  function errorFor({ status, headers }) {
-    if (status === 404) return Object.assign(new Error(t.missing), { missing: true });
-    if (status === 401) {
-      return new Error(`GitHub did not accept the token in ${variable}. Change it, or take it out to ask without one.`);
-    }
-    if (status === 403 || status === 429) {
-      limitedUntil = retryTime(headers);
-      return limitError();
-    }
-    return new Error(`GitHub returned an error (${status}). Try again later.`);
-  }
-
-  // With "body", it is sent as JSON.
   return async function ask(path, accept, signal, body) {
-    if (Date.now() < limitedUntil) throw limitError();
-    const headers = { Accept: accept, "User-Agent": "readme-rescue" };
-    if (token) headers.Authorization = `Bearer ${token}`;
-    if (body) headers["Content-Type"] = "application/json";
-    let answer;
-    try {
-      answer = await fetch(API + path, {
-        headers,
-        signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT)]),
-        ...(body && { method: "POST", body: JSON.stringify(body) }),
-      });
-    } catch {
-      throw new Error(
-        signal.aborted ? "The call was cancelled." : "Could not reach GitHub. Check the connection and try again.",
-      );
-    }
+    if (Date.now() < limitedUntil) throw limitError(limitedUntil, { token, variable });
+    const answer = await request(path, { token, accept, signal, body });
     if (answer.ok) return readText(answer);
     await answer.body?.cancel();
-    throw errorFor(answer);
+    const isLimit = answer.status === 403 || answer.status === 429;
+    if (!isLimit) throw errorFor(answer.status, variable);
+    limitedUntil = retryTime(answer.headers);
+    throw limitError(limitedUntil, { token, variable });
+  };
+}
+
+// A README that is not on GitHub yet. GitHub draws it without saving it, and gives the addresses of its proxy.
+async function drawText(ask, user, readme, signal) {
+  const html = await ask("markdown", "text/html", signal, { mode: "gfm", text: readme });
+  return {
+    readme,
+    path: "README.md",
+    owner: user,
+    repository: user,
+    branch: null,
+    images: shownImages(tags(html)),
   };
 }
 
@@ -222,18 +238,9 @@ export function github({ token = "", variable }) {
       return profile;
     }
 
-    // A README that is not on GitHub yet. GitHub draws it without saving it, and gives the addresses of its proxy.
     async function loadText(user, readme) {
       tooLong(readme);
-      const html = await ask("markdown", "text/html", signal, { mode: "gfm", text: readme });
-      return {
-        readme,
-        path: "README.md",
-        owner: user,
-        repository: user,
-        branch: null,
-        images: shownImages(tags(html)),
-      };
+      return drawText(ask, user, readme, signal);
     }
 
     return { ...profiles, loadProfile, loadText, check: twice((address) => checkImage(address, enough)) };

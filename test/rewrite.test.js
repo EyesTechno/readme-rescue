@@ -111,7 +111,8 @@ test("a card for only the light or the dark mode stays so", () => {
   );
   assert.equal(
     readme,
-    '![](profile-cards/stats.svg#gh-dark-mode-only) <img src="profile-cards/stats-2.svg#gh-light-mode-only"> ![](profile-cards/stats-2.svg)',
+    '![](profile-cards/stats.svg#gh-dark-mode-only) <img src="profile-cards/stats-2.svg#gh-light-mode-only"> ' +
+      "![](profile-cards/stats-2.svg)",
   );
   assert.deepEqual(list, ["profile-cards/stats.svg: stats?theme=dark", "profile-cards/stats-2.svg: stats"]);
 });
@@ -233,14 +234,17 @@ test("a workflow that is not clear is not changed", () => {
 test("finds its own pictures in a README, not in comments", () => {
   assert.deepEqual(
     ownPictures(
-      '![](profile-cards/a.svg) <img src="../profile-cards/b-2.svg"> ![](profile-cards/a.svg) <!-- profile-cards/c.svg -->',
+      '![](profile-cards/a.svg) <img src="../profile-cards/b-2.svg"> ![](profile-cards/a.svg) ' +
+        "<!-- profile-cards/c.svg -->",
     ),
     ["a.svg", "b-2.svg"],
   );
 });
 
 test("the quick way changes only the server", () => {
-  const text = `![](${S}&theme=dark "x")\r\n<img src='http://streak-stats.demolab.com?user=octocat&amp;a=b'> <img src="https://streak-copy.example/?user=octocat"> ![](https://my-streak-stats.vercel.app?user=octocat)`;
+  const text =
+    `![](${S}&theme=dark "x")\r\n<img src='http://streak-stats.demolab.com?user=octocat&amp;a=b'> ` +
+    '<img src="https://streak-copy.example/?user=octocat"> ![](https://my-streak-stats.vercel.app?user=octocat)';
   const { readme, cards: changed } = move(text, find(text));
   assert.equal(
     readme,
@@ -289,7 +293,9 @@ test("the quick way only goes to addresses that the page knows", () => {
 });
 
 test("a card of somebody else can show the numbers of the owner", () => {
-  const text = `![](${S}&theme=dark) <img src="https://streak-copy-streak-stats.vercel.app/?theme=dark&amp;user=octocat&amp;a=b">`;
+  const text =
+    `![](${S}&theme=dark) ` +
+    '<img src="https://streak-copy-streak-stats.vercel.app/?theme=dark&amp;user=octocat&amp;a=b">';
   const all = find(text, "hubot");
   assert.deepEqual(
     all.map((one) => canBeOwn(one, "hubot")),

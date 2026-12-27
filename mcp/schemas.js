@@ -32,8 +32,8 @@ export const REPAIR_INPUT = z.strictObject({
     .default("workflow")
     .describe(
       '"workflow" draws the cards in the repository of the owner. ' +
-        '"other_server" keeps the original design and needs no workflow, but the cards come from servers of other people. ' +
-        "Use it only if it is asked for",
+        '"other_server" keeps the original design and needs no workflow, ' +
+        "but the cards come from servers of other people. Use it only if it is asked for",
     ),
   use_own_numbers: z
     .boolean()

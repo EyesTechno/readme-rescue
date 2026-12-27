@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 const USAGE = `Usage: readme-rescue mcp
 
-Starts an MCP server over stdio. It finds the broken cards of a GitHub profile README and gives back the same README with working ones.
+Starts an MCP server over stdio. It finds the broken cards of a GitHub profile README and gives back the same README \
+with working ones.
 The page does the same: https://eyestechno.github.io/readme-rescue/`;
 
 const [command, ...rest] = process.argv.slice(2);

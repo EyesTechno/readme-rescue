@@ -50,7 +50,8 @@ const PROFILES = {
   // GitHub cuts the first address at its comma.
   picture: {
     readme:
-      `<picture><source media="(prefers-color-scheme: dark)" srcset="${STATS}?username=picture&theme=dark&hide=issues,prs">` +
+      '<picture><source media="(prefers-color-scheme: dark)" ' +
+      `srcset="${STATS}?username=picture&theme=dark&hide=issues,prs">` +
       `<img src="${STATS}?username=picture"></picture>`,
     images: [`${STATS}?username=picture&theme=dark&hide=issues`, `${STATS}?username=picture`],
   },

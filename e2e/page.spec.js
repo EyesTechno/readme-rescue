@@ -213,7 +213,8 @@ test("repairs both images of a picture, also with a comma in the address", async
   await expect(page.getByText("other image is broken too")).toHaveCount(0);
   await page.getByText("See the whole README").first().click();
   await expect(region(page, "New README")).toHaveText(
-    '<picture><source media="(prefers-color-scheme: dark)" srcset="profile-cards/stats.svg"><img src="profile-cards/stats-2.svg"></picture>',
+    '<picture><source media="(prefers-color-scheme: dark)" srcset="profile-cards/stats.svg">' +
+      '<img src="profile-cards/stats-2.svg"></picture>',
   );
 });
 
