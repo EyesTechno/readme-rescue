@@ -13,6 +13,8 @@ import { WITH_FAKE, connect } from "./mcp-client.js";
 const root = join(import.meta.dirname, "..");
 const args = [WITH_FAKE, join(root, "bin", "readme-rescue.js"), "mcp"];
 const LOGO = "https://example.com/logo.svg";
+// The list of other broken images with only this one, when nobody knows another address for it.
+const onlyRemovable = (address) => ({ total: 1, shown: [{ address, correctable: false, removable: true }] });
 
 async function start(t, { env, mode = "auto" } = {}) {
   const server = await connect(t, { command: process.execPath, args, env, mode });
@@ -72,7 +74,7 @@ test("checks a profile, with the broken cards first", async (t) => {
     "This card is about hubot.",
     'The layout "spiral" is not available, so it is drawn as a list.',
   ]);
-  assert.deepEqual(result.other_broken_images, { total: 1, shown: [{ address: LOGO, removable: true }] });
+  assert.deepEqual(result.other_broken_images, onlyRemovable(LOGO));
   for (const { host, method, token } of asked()) {
     assert.ok(["api.github.com", "camo.githubusercontent.com"].includes(host), host);
     assert.deepEqual([method, token], ["GET", false]);
@@ -122,13 +124,13 @@ test("also looks at the images that are on GitHub", async (t) => {
   const { check } = await start(t);
   const { other_broken_images: images } = await check("hosted");
   const snake = "https://raw.githubusercontent.com/hosted/hosted/output/snake.svg";
-  assert.deepEqual(images, { total: 1, shown: [{ address: snake, removable: true }] });
+  assert.deepEqual(images, onlyRemovable(snake));
 });
 
 test("looks at the files of the repository, and does not follow GitHub to other servers", async (t) => {
   const { asked, check } = await start(t);
   const { other_broken_images: images, no_answer: unanswered } = await check("files");
-  assert.deepEqual(images, { total: 1, shown: [{ address: "gone.png", removable: true }] });
+  assert.deepEqual(images, onlyRemovable("gone.png"));
   assert.equal(unanswered, 1);
   assert.ok(asked().every(({ host }) => /(^|\.)github(usercontent)?\.com$/.test(host)));
 });
@@ -180,6 +182,24 @@ test("follows what the person chooses", async (t) => {
   assert.equal(moved.workflow, null);
   assert.match(moved.readme.content, /github-stats-extended\.vercel\.app\/api\?username=octocat/);
   assert.match(moved.notes.join(), /belong to other people/);
+});
+
+test("corrects the address of a picture that is in another place now", async (t) => {
+  const { check, repair } = await start(t);
+  const flask = "https://www.vectorlogo.zone/logos/pocoo_flask/pocoo_flask-icon.svg";
+  const readme = `![Flask](${flask})\n\n![](${LOGO})\n`;
+  const { other_broken_images: images } = await check("fine", { readme });
+  assert.deepEqual(images.shown, [
+    { address: flask, correctable: true, removable: true },
+    ...onlyRemovable(LOGO).shown,
+  ]);
+
+  const corrected = await repair("fine", { readme, correct_images: [flask] });
+  assert.equal(corrected.readme.content, readme.replaceAll("pocoo_flask", "palletsprojects_flask"));
+  assert.equal(corrected.workflow, null);
+  const errorOf = async (input) => (await repair("fine", { readme, ...input })).error;
+  assert.match(await errorOf({ correct_images: [LOGO] }), /No other address is known/);
+  assert.match(await errorOf({ correct_images: [flask], remove_images: [flask] }), /not both/);
 });
 
 test("knows the workflow that is already there", async (t) => {

@@ -10,6 +10,8 @@ const SILENT = "https://github-readme-stats-silent.vercel.app/api";
 const FAILING = "https://github-readme-stats-failing.vercel.app/api";
 const BADGE = "https://example.com/badge.svg";
 const VISITS = "https://example.com/visits.svg";
+// It is in another folder now.
+export const FLASK = "https://www.vectorlogo.zone/logos/pocoo_flask/pocoo_flask-icon.svg";
 // GitHub shows its own files without the proxy.
 const SNAKE = "https://raw.githubusercontent.com/snake/snake/output/snake.svg";
 // Two files of the repository, by their path.
@@ -42,6 +44,7 @@ const PROFILES = {
   },
   fine: { readme: `![](${STREAK})`, images: [STREAK] },
   counter: { readme: `# Hi\n\n<p>\n  <img src="${VISITS}">\n  text\n</p>\n`, images: [VISITS] },
+  flask: { readme: `# Hi\n\n![](${FLASK})\n`, images: [FLASK] },
   snake: { readme: `# Hi\n\n![](${SNAKE})\n`, images: [SNAKE] },
   files: { readme: `# Hi\n\n<img src="${HERE}">\n\n![](${GONE})\n`, images: [HERE, GONE] },
   // GitHub cuts the first address at its comma.

@@ -3,7 +3,7 @@ import t from "../page/texts/en.js";
 import { load } from "../src/load.js";
 import { byState, cardNotes, countBroken } from "../src/notes.js";
 import { cleanUser, isName } from "../src/profile.js";
-import { changedLines, examine, plan, removals } from "../src/rescue.js";
+import { changedLines, corrections, examine, plan, removals } from "../src/rescue.js";
 import { asOwn, canBeOwn, move, ownPictures } from "../src/rewrite.js";
 import { PATH } from "../src/workflow.js";
 
@@ -54,11 +54,15 @@ function describeCard(one, owner) {
   };
 }
 
-// An address that is cut cannot be given back to take its image out.
-const describeImage = (address, readme) => ({
-  address: short(address, LONGEST_ADDRESS),
-  removable: address.length <= LONGEST_ADDRESS && removals(readme, address) !== null,
-});
+// An address that is cut cannot be given back to change its image.
+function describeImage(address, readme) {
+  const isWhole = address.length <= LONGEST_ADDRESS;
+  return {
+    address: short(address, LONGEST_ADDRESS),
+    correctable: isWhole && corrections(readme, address) !== null,
+    removable: isWhole && removals(readme, address) !== null,
+  };
+}
 
 export async function checkReadme(session, input) {
   const { profile, seen } = await look(session, input);
@@ -85,8 +89,9 @@ export async function checkReadme(session, input) {
   };
 }
 
-// The pieces of the README to take out, for the addresses that were asked for.
-function piecesOf(addresses, seen, readme) {
+// The pieces of the README to change, for the addresses that were asked for. "find" gives the ones of an address, or
+// null, and "problem" says why there are none.
+function piecesOf(addresses, seen, { find, problem }) {
   return [...new Set(addresses)].flatMap((address) => {
     const shown = short(address, LONGEST_ERROR);
     if (!seen.rest.includes(address)) {
@@ -95,15 +100,28 @@ function piecesOf(addresses, seen, readme) {
           'Copy the address from "other_broken_images" of check_profile_readme.',
       );
     }
-    const pieces = removals(readme, address);
-    if (!pieces) {
-      throw new Error(
-        "This image cannot be taken out without touching something else, " +
-          `so the owner has to do it by hand: ${shown}`,
-      );
-    }
+    const pieces = find(address);
+    if (!pieces) throw new Error(`${problem}: ${shown}`);
     return pieces;
   });
+}
+
+// What was asked for the images that are not cards.
+function otherPieces({ correct_images: corrected, remove_images: removed }, seen, readme) {
+  const both = corrected.find((address) => removed.includes(address));
+  if (both) {
+    throw new Error(`An image can be corrected or removed, not both: ${short(both, LONGEST_ERROR)}`);
+  }
+  return [
+    ...piecesOf(corrected, seen, {
+      find: (address) => corrections(readme, address),
+      problem: "No other address is known for this image",
+    }),
+    ...piecesOf(removed, seen, {
+      find: (address) => removals(readme, address),
+      problem: "This image cannot be taken out without touching something else, so the owner has to do it by hand",
+    }),
+  ];
 }
 
 const WORKFLOW_STEPS = {
@@ -177,7 +195,7 @@ export async function repairReadme(session, input) {
   const place = `github.com/${owner}/${repository}`;
   const isMine = (one) => input.use_own_numbers && canBeOwn(one, owner);
   const broken = seen.broken.map((one) => (isMine(one) ? asOwn(one, owner) : one));
-  const pieces = piecesOf(input.remove_images, seen, readme);
+  const pieces = otherPieces(input, seen, readme);
 
   const summary = summaryOf(seen, owner);
   const nothing = (notes) => ({ owner, summary, steps: [], workflow: null, readme: null, notes });

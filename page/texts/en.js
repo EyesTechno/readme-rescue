@@ -37,7 +37,8 @@ export default {
   layout: (name) => `The layout "${name}" is not available, so it is drawn as a list.`,
   others: (n) =>
     `${n} other image${n === 1 ? " is" : "s are"} broken too, but there is no card for ${n === 1 ? "it" : "them"} here.`,
-  othersText: "They stay as they are, unless you choose to remove them. Some can be down only for a while.",
+  othersText: "They stay as they are, unless you choose to change them. Some can be down only for a while.",
+  correct: "Use the address where it is now",
   remove: "Remove it from the README",
   steps: "Repair it",
   yours: (user) => `Only ${user} can do this, in their own repository.`,
@@ -69,10 +70,10 @@ export default {
   notYet: "Not yet. Try again in a minute. If they do not come, the run says what went wrong.",
   missingSome: (names) => `Some are still missing: ${names}. If they do not come, the run says what went wrong.`,
   change: "Change the README",
-  threeRemove:
-    'The addresses of the broken cards change, and the images you chose are removed. The button copies the new README and opens yours: select everything there, paste and press "Commit changes".',
-  removeText:
-    'Only the images you chose are removed. The button copies the new README and opens yours: select everything there, paste and press "Commit changes".',
+  threeOthers:
+    'The addresses of the broken cards change, and so do the images you chose.The button copies the new README and opens yours: select everything there, paste and press "Commit changes".',
+  onlyOthers:
+    'Only the images you chose change.The button copies the new README and opens yours: select everything there, paste and press "Commit changes".',
   threeText:
     'Only the addresses of the broken cards change. The button copies the new README and opens yours: select everything there, paste and press "Commit changes".',
   copyEdit: "Copy and open GitHub",

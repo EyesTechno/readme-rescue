@@ -39,7 +39,8 @@ export default {
   layout: (name) => `El diseño "${name}" no está disponible, así que se dibuja como una lista.`,
   others: (n) =>
     `${n === 1 ? "Hay otra imagen rota, pero aquí no hay tarjeta para ella." : `Hay otras ${n} imágenes rotas, pero aquí no hay tarjeta para ellas.`}`,
-  othersText: "Se quedan como están, salvo que elijas quitarlas. Alguna puede fallar solo durante un rato.",
+  othersText: "Se quedan como están, salvo que elijas cambiarlas. Alguna puede fallar solo durante un rato.",
+  correct: "Usar la dirección donde está ahora",
   remove: "Quitarla del README",
   steps: "Cómo repararlo",
   yours: (user) => `Solo ${user} puede hacerlo, en su propio repositorio.`,
@@ -71,10 +72,10 @@ export default {
   notYet: "Todavía no. Prueba otra vez en un minuto. Si no llegan, la ejecución dice qué ha fallado.",
   missingSome: (names) => `Todavía faltan algunas: ${names}. Si no llegan, la ejecución dice qué ha fallado.`,
   change: "Cambia el README",
-  threeRemove:
-    'Cambian las direcciones de las tarjetas rotas y se quitan las imágenes que has elegido. El botón copia el README nuevo y abre el tuyo: selecciónalo todo, pega y pulsa "Commit changes".',
-  removeText:
-    'Solo se quitan las imágenes que has elegido. El botón copia el README nuevo y abre el tuyo: selecciónalo todo, pega y pulsa "Commit changes".',
+  threeOthers:
+    'Cambian las direcciones de las tarjetas rotas y las imágenes que has elegido.El botón copia el README nuevo y abre el tuyo: selecciónalo todo, pega y pulsa "Commit changes".',
+  onlyOthers:
+    'Solo cambian las imágenes que has elegido.El botón copia el README nuevo y abre el tuyo: selecciónalo todo, pega y pulsa "Commit changes".',
   threeText:
     'Solo cambian las direcciones de las tarjetas rotas. El botón copia el README nuevo y abre el tuyo: selecciónalo todo, pega y pulsa "Commit changes".',
   copyEdit: "Copiar y abrir GitHub",

@@ -42,7 +42,8 @@ export default {
       ? "Outra imagem também está quebrada, mas aqui não há cartão para ela."
       : `Outras ${n} imagens também estão quebradas, mas aqui não há cartão para elas.`,
   othersText:
-    "Elas ficam como estão, a menos que você escolha removê-las. Algumas podem estar fora do ar só por um tempo.",
+    "Elas ficam como estão, a menos que você escolha alterá-las. Algumas podem estar fora do ar só por um tempo.",
+  correct: "Usar o endereço onde ela está agora",
   remove: "Remover do README",
   steps: "Como consertar",
   yours: (user) => `Só ${user} pode fazer isso, no próprio repositório.`,
@@ -74,10 +75,10 @@ export default {
   notYet: "Ainda não. Tente de novo em um minuto. Se não chegarem, a execução diz o que deu errado.",
   missingSome: (names) => `Ainda faltam algumas: ${names}. Se não chegarem, a execução diz o que deu errado.`,
   change: "Altere o README",
-  threeRemove:
-    'Os endereços dos cartões quebrados mudam, e as imagens que você escolheu são removidas. O botão copia o novo README e abre o seu: selecione tudo, cole e clique em "Commit changes".',
-  removeText:
-    'Só as imagens que você escolheu são removidas. O botão copia o novo README e abre o seu: selecione tudo, cole e clique em "Commit changes".',
+  threeOthers:
+    'Mudam os endereços dos cartões quebrados e as imagens que você escolheu.O botão copia o novo README e abre o seu: selecione tudo, cole e clique em "Commit changes".',
+  onlyOthers:
+    'Só mudam as imagens que você escolheu.O botão copia o novo README e abre o seu: selecione tudo, cole e clique em "Commit changes".',
   threeText:
     'Só mudam os endereços dos cartões quebrados. O botão copia o novo README e abre o seu: selecione tudo, cole e clique em "Commit changes".',
   copyEdit: "Copiar e abrir o GitHub",
