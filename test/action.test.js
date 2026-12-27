@@ -76,10 +76,12 @@ test("draws the cards of a user called like something that every object has", as
 
 test("draws repositories, also those of an organization, and reads each one once", async () => {
   const hub = github();
-  const { code } = await go(
-    hub,
-    "a.svg: pin?username=acme&repo=one\nb.svg: pin?username=acme&repo=one&theme=dark\nc.svg: pin?username=acme&repo=two",
-  );
+  const lines = [
+    "a.svg: pin?username=acme&repo=one",
+    "b.svg: pin?username=acme&repo=one&theme=dark",
+    "c.svg: pin?username=acme&repo=two",
+  ];
+  const { code } = await go(hub, lines.join("\n"));
   assert.equal(code, 0);
   assert.equal(hub.asked.filter((query) => query.includes("descriptionHTML")).length, 2);
   assert.ok(texts(hub.files["a.svg"]).includes("⚡ Fish & chips <3 '"));

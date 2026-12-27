@@ -68,6 +68,11 @@ const repository = ({ login, name }) => ({
   primaryLanguage: null,
 });
 
+const findRepository = (variables) =>
+  variables.name === "gone"
+    ? { data: { repository: null }, errors: [NOT_FOUND] }
+    : { data: { repository: repository(variables) } };
+
 const contribution = (name, commits, isPrivate = false) => ({
   contributions: count(commits),
   repository: { name, owner: { login: "acme" }, isPrivate, stargazerCount: 9 },
@@ -121,10 +126,7 @@ export function github({ files = {}, users = ["octocat"], stale = 0, moved = MOV
     if (query.includes("commitContributionsByRepository")) {
       return { data: { user: { contributionsCollection: contributed(variables, busy) } } };
     }
-    if (query.includes("repository(owner: $login")) {
-      if (variables.name === "gone") return { data: { repository: null }, errors: [NOT_FOUND] };
-      return { data: { repository: repository(variables) } };
-    }
+    if (query.includes("repository(owner: $login")) return findRepository(variables);
     if (!users.includes(variables.login)) return { data: { user: null }, errors: [NOT_FOUND] };
     if (query.includes("repositories(")) return { data: { user: { repositories: repositories(variables) } } };
     return { data: { user: user(variables.login) } };

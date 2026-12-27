@@ -103,7 +103,8 @@ function toHtml(readme) {
     const isHosted = address.startsWith(FILES) || address === UPLOADED;
     if (isHosted) return `<p><img src="${address}" style="max-width: 100%;"></p>`;
     const original = address.replaceAll("&", "&amp;");
-    return `<p><img src="${proxyOf(address)}" alt="a &gt; b" data-canonical-src="${original}" style="max-width: 100%;"></p>`;
+    const attributes = `src="${proxyOf(address)}" alt="a &gt; b" data-canonical-src="${original}"`;
+    return `<p><img ${attributes} style="max-width: 100%;"></p>`;
   });
   return [...images, ...files].join("\n");
 }
