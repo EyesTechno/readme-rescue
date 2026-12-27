@@ -101,10 +101,15 @@ export function rewrite(readme, found, { path = "README.md", taken = [], known =
   return { ...edit(readme, [...edits, ...others]), cards, list: [...list] };
 }
 
+// A gradient with a colour in the place of its angle: "bg_color=00008b,4b0082,2e0854". The original did not turn it, but
+// the new server only gives an error.
+const NO_ANGLE = /([?&;]bg_color=)(?!\d+(?:,|%2C))[\da-f]+(?=(?:(?:,|%2C)[\da-f]+){2})/i;
+
 // The address of a card in the server that is alive, and with its new user if it has one.
 function liveAddress(address, { service, user, renamed }) {
   const moved = encodeSpaces(address)
     .replace(/^https?:\/\/[^/?#]+/i, () => "https://" + LIVE[service.id])
+    .replace(NO_ANGLE, (all, name) => `${name}0`)
     // The new server of the activity graph has nothing at "/graph/".
     .replace(/^([^?#]+\/graph)\/(?=[?#])/, "$1");
   if (!renamed) return moved;
