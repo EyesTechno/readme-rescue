@@ -85,6 +85,8 @@ test("uses the colours of the theme and the ones of the address", () => {
   assert.match(svg, /\.title\{fill:#ffffff\}/);
   assert.doesNotMatch(svg, /prefers-color-scheme|border-line"/);
 });
+test("a gradient with a colour in the place of its angle is not turned, as in the original", () =>
+  assert.equal(draw(card, { bg_color: "00008b,4b0082,2e0854" }), draw(card, { bg_color: "0,4b0082,2e0854" })));
 test("shows the icons only if asked", () => {
   assert.doesNotMatch(draw(card), /icon-line" fill/);
   assert.equal(draw(card, { show_icons: "true" }).match(/icon-line" fill/g).length, 5);
