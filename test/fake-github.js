@@ -34,6 +34,7 @@ const READMES = {
   hosted: `![](${FILES}/output/snake.svg)\n\n![](${FILES}/main/large.gif)`,
   files: "![](here.png)\n\n![](gone.png)\n\n![](elsewhere.png)",
   failing: "![](https://github-readme-stats-failing.vercel.app/api?username=failing)",
+  badges: "![](https://a.b/no-badge) ![](https://a.b/old-badge) ![](https://a.b/good-badge)",
   crowded: "![](https://github-readme-stats-busy.vercel.app/api?username=crowded)",
   asleep: "![](https://github-readme-stats-asleep.vercel.app/api?username=asleep)",
 };
@@ -65,6 +66,9 @@ function answerImage(path, signal) {
   const address = Buffer.from(path.slice(1), "hex").toString();
   if (address.includes("slow")) return wait(signal);
   if (address.includes("asleep")) return new Response("Error Fetching Resource", { status: 504 });
+  if (address.includes("no-badge")) return svg('width="132" height="20" aria-label="404: badge not found"');
+  if (address.includes("old-badge")) return svg('width="238" height="20" aria-label="downloads: retired badge"');
+  if (address.includes("good-badge")) return svg('width="90" height="20" aria-label="status: retired"');
   if (address.includes("busy")) return new Response("Invalid upstream response (429)\n", { status: 502 });
   if (address.includes("failing")) return svg('width="495" height="120"');
   if (address !== STREAK) return new Response("Error", { status: 502, headers: { "content-type": "text/plain" } });

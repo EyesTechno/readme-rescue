@@ -52,6 +52,9 @@ export function tags(html) {
 }
 
 const SVG = /<svg(?:\s[^>]*)?>/;
+// The names of the badges that only say that there is no badge: two of shields.io, and the one of Go Report Card, which
+// has closed. Not any "retired": a project can say that of itself.
+const NO_BADGE = /\saria-label="(?:404: badge not found|[^"]*: retired badge|go report: retired)"/;
 
 // Whether the body of an image has something to draw, and if it is an error. It reads only what it needs.
 async function readState(answer, isSvg) {
@@ -62,7 +65,7 @@ async function readState(answer, isSvg) {
   }
   if (!isSvg) return start ? "works" : "broken";
   const [tag] = SVG.exec(start) ?? [];
-  if (!tag) return "broken";
+  if (!tag || NO_BADGE.test(tag)) return "broken";
   const read = (name) => Number(new RegExp(`\\s${name}="([\\d.]+)`).exec(tag)?.[1]);
   return isErrorSize(read("width"), read("height")) ? "error" : "works";
 }
