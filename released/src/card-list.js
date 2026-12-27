@@ -11,7 +11,8 @@ function readLine(line) {
   }
   if (!PATH.test(file)) {
     throw new Error(
-      `"${file}" is not a valid place for a card. Use a path inside the repository, with letters, numbers, dots and dashes.`,
+      `"${file}" is not a valid place for a card. ` +
+        "Use a path inside the repository, with letters, numbers, dots and dashes.",
     );
   }
   return { file, id, options: Object.fromEntries(new URLSearchParams(query)) };

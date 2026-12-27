@@ -39,7 +39,8 @@ async function compare(graphql, { repository, branch, files }) {
     const old = now[`f${i}`];
     if (old && !old.text?.includes(MARK)) {
       throw new Error(
-        `"${file}" already exists and is not a card of readme-rescue, so it was left alone. Choose another name for the card.`,
+        `"${file}" already exists and is not a card of readme-rescue, so it was left alone. ` +
+          "Choose another name for the card.",
       );
     }
     return old?.oid !== blobId(svg);
