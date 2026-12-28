@@ -1,25 +1,33 @@
 <!-- Drawn by readme-rescue: https://github.com/EyesTechno/readme-rescue -->
-<svg xmlns="http://www.w3.org/2000/svg" width="440" height="220" viewBox="0 0 440 220" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="330" viewBox="0 0 440 330" role="img" aria-labelledby="title description">
 <title id="title">EyesTechno&#39;s trophies</title>
-<desc id="description">Commits: rank S, 1,499. Pull requests: rank S, 345. Experience: rank A, 1.1k days. Followers: rank C, 2. Issues: rank C, 1. Repositories: rank C, 6. Stars: rank ?, 0. Reviews: rank ?, 0</desc>
+<desc id="description">Languages: secret, 12 languages. Pull requests: rank SSS, 1,112. Commits: rank SS, 3,057. Experience: rank A, 1.1k days. Repositories: rank B, 14. Followers: rank C, 2. Issues: rank C, 1. Stars: rank ?, 0. Reviews: rank ?, 0</desc>
 <style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}.back{fill:#ffffff}.border{fill:#d0d7de}.border-line{stroke:#d0d7de}.title{fill:#0a5bc4}.title-line{stroke:#0a5bc4}.text{fill:#57636f}.text-line{stroke:#57636f}.bar{fill:#0a7f6f}.bar-line{stroke:#0a7f6f}.s{fill:#a87400}.s-line{stroke:#a87400}.a{fill:#5f6f86}.a-line{stroke:#5f6f86}.b{fill:#9c5a2b}.b-line{stroke:#9c5a2b}.c{fill:#6b6f76}.c-line{stroke:#6b6f76}.secret{fill:#8a2be2}.secret-line{stroke:#8a2be2}@media(prefers-color-scheme:dark){.back{fill:#0f1620}.border{fill:#323e4c}.border-line{stroke:#323e4c}.title{fill:#79b8ff}.title-line{stroke:#79b8ff}.text{fill:#9aa8b6}.text-line{stroke:#9aa8b6}.bar{fill:#4fd1bd}.bar-line{stroke:#4fd1bd}.s{fill:#ffd24a}.s-line{stroke:#ffd24a}.a{fill:#c3cfde}.a-line{stroke:#c3cfde}.b{fill:#e0a070}.b-line{stroke:#e0a070}.c{fill:#8f98a3}.c-line{stroke:#8f98a3}.secret{fill:#d59bff}.secret-line{stroke:#d59bff}}</style>
 <g transform="translate(0 0)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
-<text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Commits</text>
-<g class="s-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
-<text class="s" x="55" y="49" font-size="16" font-weight="600" text-anchor="middle">S</text>
-<text class="text" x="55" y="87" font-size="12" text-anchor="middle">1,499</text>
-<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="39.92" height="4" rx="2"/>
+<text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Languages</text>
+<g class="secret-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
+<path class="secret" d="M55 34l2.6 6 6.4.6-4.8 4.3 1.4 6.3L55 47.9l-5.6 3.3 1.4-6.3L46 40.6l6.4-.6z"/>
+<text class="text" x="55" y="87" font-size="12" text-anchor="middle">12 languages</text>
+<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="80" height="4" rx="2"/>
 </g>
 <g transform="translate(110 0)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Pull requests</text>
 <g class="s-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
-<text class="s" x="55" y="49" font-size="16" font-weight="600" text-anchor="middle">S</text>
-<text class="text" x="55" y="87" font-size="12" text-anchor="middle">345</text>
-<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="38.67" height="4" rx="2"/>
+<text class="s" x="55" y="49" font-size="13" font-weight="600" text-anchor="middle">SSS</text>
+<text class="text" x="55" y="87" font-size="12" text-anchor="middle">1,112</text>
+<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="80" height="4" rx="2"/>
 </g>
 <g transform="translate(220 0)">
+<rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
+<text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Commits</text>
+<g class="s-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
+<text class="s" x="55" y="49" font-size="16" font-weight="600" text-anchor="middle">SS</text>
+<text class="text" x="55" y="87" font-size="12" text-anchor="middle">3,057</text>
+<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="42.28" height="4" rx="2"/>
+</g>
+<g transform="translate(330 0)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Experience</text>
 <g class="a-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
@@ -27,7 +35,15 @@
 <text class="text" x="55" y="87" font-size="12" text-anchor="middle">1.1k days</text>
 <rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/>
 </g>
-<g transform="translate(330 0)">
+<g transform="translate(0 110)">
+<rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
+<text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Repositories</text>
+<g class="b-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
+<text class="b" x="55" y="49" font-size="16" font-weight="600" text-anchor="middle">B</text>
+<text class="text" x="55" y="87" font-size="12" text-anchor="middle">14</text>
+<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="32" height="4" rx="2"/>
+</g>
+<g transform="translate(110 110)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Followers</text>
 <g class="c-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
@@ -35,7 +51,7 @@
 <text class="text" x="55" y="87" font-size="12" text-anchor="middle">2</text>
 <rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="8.89" height="4" rx="2"/>
 </g>
-<g transform="translate(0 110)">
+<g transform="translate(220 110)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Issues</text>
 <g class="c-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
@@ -43,15 +59,7 @@
 <text class="text" x="55" y="87" font-size="12" text-anchor="middle">1</text>
 <rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/>
 </g>
-<g transform="translate(110 110)">
-<rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
-<text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Repositories</text>
-<g class="c-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
-<text class="c" x="55" y="49" font-size="16" font-weight="600" text-anchor="middle">C</text>
-<text class="text" x="55" y="87" font-size="12" text-anchor="middle">6</text>
-<rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/><rect class="bar" x="15" y="95" width="44.44" height="4" rx="2"/>
-</g>
-<g transform="translate(220 110)">
+<g transform="translate(330 110)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Stars</text>
 <g class="c-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
@@ -59,7 +67,7 @@
 <text class="text" x="55" y="87" font-size="12" text-anchor="middle">0</text>
 <rect class="bar" opacity=".2" x="15" y="95" width="80" height="4" rx="2"/>
 </g>
-<g transform="translate(330 110)">
+<g transform="translate(0 220)">
 <rect class="back border-line" x=".5" y=".5" width="109" height="109" rx="6"/>
 <text class="title" x="55" y="19" font-size="13" font-weight="600" text-anchor="middle">Reviews</text>
 <g class="c-line" fill="none" stroke-width="2.5" stroke-linejoin="round"><path d="M37 28h36v15q0 17-18 19-18-2-18-19zM37 32h-8q0 14 10 17M73 32h8q0 14-10 17M55 62v7M44 71h22"/></g>
